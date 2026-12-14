@@ -1,8 +1,9 @@
 import "server-only";
 import { and, asc, desc, eq, inArray } from "drizzle-orm";
 import { db } from "@/db";
-import { brandKits, clips, exportsTable, posts, socialAccounts, transcripts, type Sentence } from "@/db/schema";
+import { brandKits, chapters, clips, exportsTable, posts, profiles, socialAccounts, transcripts, type Sentence } from "@/db/schema";
 import { ownedProject } from "./api";
+import { approvalState } from "./approval";
 import { activePlan } from "./billing/core";
 import { creditBalance } from "./credits";
 import { storage } from "./storage";
@@ -10,7 +11,7 @@ import { storage } from "./storage";
 /** Everything the project page shows, in one JSON-safe object. Polled while work is running. */
 export async function loadProjectView(userId: string, projectId: string) {
   const project = await ownedProject(userId, projectId);
-  const [transcript, clipRows, balance, active, brand, accounts] = await Promise.all([
+  const [transcript, clipRows, balance, active, brand, accounts, chapterRows, profile] = await Promise.all([
     db.query.transcripts.findFirst({
       where: eq(transcripts.projectId, project.id),
       columns: { provider: true, sentences: true },
@@ -24,6 +25,11 @@ export async function loadProjectView(userId: string, projectId: string) {
       .from(socialAccounts)
       .where(eq(socialAccounts.userId, userId))
       .orderBy(asc(socialAccounts.platform), asc(socialAccounts.name)),
+    db.select().from(chapters).where(eq(chapters.projectId, project.id)).orderBy(asc(chapters.idx)),
+    db.query.profiles.findFirst({
+      where: eq(profiles.userId, userId),
+      columns: { scriptureCards: true, scriptureTranslation: true, requireApproval: true, approverName: true },
+    }),
   ]);
 
   const exportRows = clipRows.length
@@ -66,6 +72,15 @@ export async function loadProjectView(userId: string, projectId: string) {
       endSentence: c.endSentence,
       text: textOf(c.startSentence, c.endSentence),
       sentences: sentences.slice(c.startSentence, c.endSentence + 1).map((s) => ({ i: s.i, text: s.text })),
+      chapterIdx: c.chapterIdx,
+      scripture: c.scripture ?? [],
+      scriptureSettings: c.scriptureSettings,
+      approval: {
+        state: approvalState(c),
+        by: c.approvalBy,
+        note: c.approvalNote,
+        decidedAt: c.approvalDecidedAt?.toISOString() ?? null,
+      },
       framingMode: c.framingMode,
       framingPersonCx: c.framingPersonCx,
       people: await Promise.all(
@@ -111,6 +126,20 @@ export async function loadProjectView(userId: string, projectId: string) {
     },
     demoTranscript: transcript?.provider === "fake",
     clips: clipViews,
+    chapters: chapterRows.map((ch) => ({
+      idx: ch.idx,
+      title: ch.title,
+      kind: ch.kind,
+      summary: ch.summary,
+      startSec: ch.startSec,
+      endSec: ch.endSec,
+    })),
+    settings: {
+      scriptureCards: profile?.scriptureCards ?? true,
+      scriptureTranslation: profile?.scriptureTranslation ?? "KJV",
+      requireApproval: profile?.requireApproval ?? false,
+      approverName: profile?.approverName ?? "",
+    },
     accounts,
     balanceSeconds: balance,
     plan: active.plan,
@@ -121,3 +150,4 @@ export async function loadProjectView(userId: string, projectId: string) {
 
 export type ProjectView = Awaited<ReturnType<typeof loadProjectView>>;
 export type ClipView = ProjectView["clips"][number];
+export type ChapterView = ProjectView["chapters"][number];

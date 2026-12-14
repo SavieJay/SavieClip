@@ -3,6 +3,7 @@ import { and, eq, inArray, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { clips, exportsTable, posts, socialAccounts } from "@/db/schema";
 import { HttpError } from "@/lib/api";
+import { assertApproved } from "@/lib/approval";
 import { enqueue, type Tx } from "@/lib/jobs";
 import { captionProblems, PLATFORMS } from "./platforms";
 
@@ -43,12 +44,17 @@ export async function schedulePosts(userId: string, input: ScheduleInput) {
   if (!UUID.test(input.exportId) || ids.some((id) => !UUID.test(id))) throw new HttpError(404, "Not found.");
 
   const [exp] = await db
-    .select({ exp: exportsTable, title: clips.title })
+    .select({
+      exp: exportsTable,
+      title: clips.title,
+      clip: { approvalStatus: clips.approvalStatus, approvalRev: clips.approvalRev, previewRev: clips.previewRev },
+    })
     .from(exportsTable)
     .innerJoin(clips, eq(exportsTable.clipId, clips.id))
     .where(and(eq(exportsTable.id, input.exportId), eq(exportsTable.userId, userId)));
   if (!exp) throw new HttpError(404, "Export not found.");
   if (exp.exp.status !== "done") throw new HttpError(400, "This export is still rendering. Schedule it once it's ready.");
+  await assertApproved(userId, exp.clip);
 
   const accounts = await db
     .select()

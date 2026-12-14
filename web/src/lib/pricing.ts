@@ -32,6 +32,8 @@ export const PLANS: Plan[] = [
       { text: "Topped up to 15 export minutes every month" },
       { text: "Unlimited clip finding and previews" },
       { text: "Face-tracked framing, caption editor, brand kit" },
+      { text: "Sermon chapters, scripture cards and approval links" },
+      { text: "Scheduling to YouTube, TikTok, Instagram, Facebook and X" },
       { text: "1080p exports with a small corner mark" },
       { text: "Clips never expire" },
     ],
@@ -57,8 +59,7 @@ export const PLANS: Plan[] = [
     features: [
       { text: "400 export minutes a month, kept if you cancel" },
       { text: "No corner mark" },
-      { text: "Scheduling to YouTube, TikTok, Instagram, Facebook and X", soon: true },
-      { text: "Posting health alerts", soon: true },
+      { text: "Everything in Free, including scheduling and posting health alerts" },
     ],
     highlight: true,
   },
@@ -71,8 +72,7 @@ export const PLANS: Plan[] = [
     features: [
       { text: "1,000 export minutes a month, kept if you cancel" },
       { text: "No corner mark" },
-      { text: "Approval queue before posting", soon: true },
-      { text: "Scripture cards and sermon chapters", soon: true },
+      { text: "Everything in Free, including approval links, scripture cards and sermon chapters" },
       { text: "Up to 5 team members", soon: true },
     ],
   },

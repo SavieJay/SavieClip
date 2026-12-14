@@ -57,7 +57,7 @@ step(`trimmed: ${before} → ${await first.getByTestId("clip-range").textContent
 
 // Topic search.
 await page.fill("input[placeholder^='Find a clip about']", "seed and soil");
-await page.click("button:has-text('Find clips')");
+await page.click("[data-testid=topic-search]");
 await page.waitForFunction(() => /^(Found|No) /.test(document.body.innerText.match(/(Found|No) [^\n]*seed and soil[^\n]*/)?.[0] ?? ""), null, { timeout: 120_000 });
 step("search: " + (await page.locator("text=/(Found|No) .*seed and soil/").first().textContent()));
 
@@ -277,6 +277,84 @@ const afterPack = await minutesLeft();
 step(`pack: minutes now ${afterPack}`);
 await page.screenshot({ path: `${OUT}/09-billing.png`, fullPage: true });
 step("ledger: " + (await page.locator("[data-testid=ledger] li").allTextContents()).slice(0, 6).join(" | "));
+
+// Stage 5: chapters, on a longer service so it splits into more than one.
+const longVideo = `${OUT}/long-service.mp4`;
+execFileSync("ffmpeg", ["-y", "-v", "error", "-f", "lavfi", "-i", "color=c=0x223344:s=320x180:r=10:d=1020",
+  "-f", "lavfi", "-i", "sine=frequency=220:duration=1020", "-shortest", "-c:v", "libx264", "-preset", "ultrafast",
+  "-c:a", "aac", longVideo]);
+await page.goto(`${BASE}/dashboard`);
+await page.setInputFiles("[data-testid=file-input]", longVideo);
+await page.fill("#title", "Long service");
+await page.click("button:has-text('Upload and find clips')");
+await page.waitForURL("**/projects/**", { timeout: 300_000 });
+await page.waitForSelector("[data-testid=chapters] li", { timeout: 600_000 });
+const chapterItems = page.locator("[data-testid=chapters] li");
+step(`chapters: ${await chapterItems.count()}: ` + (await chapterItems.allTextContents()).map((t) => t.slice(0, 60)).join(" | "));
+await chapterItems.nth(1).locator("button").first().click();
+step(`chapter 2 selected: ${await page.locator("[data-testid=clip-card]").count()} clips shown`);
+await page.click("button:has-text('Find clips here')");
+await page.waitForSelector('text=/(Found|No) .* in "/', { timeout: 300_000 });
+step("chapter search: " + (await page.locator('text=/(Found|No) .* in "/').first().textContent()));
+await page.screenshot({ path: `${OUT}/10-chapters.png`, fullPage: false });
+
+// Scripture cards and approval, back on the first service.
+await page.goto(projectPage);
+
+await page.fill("#topic", "harvest weary doing good");
+await page.click("[data-testid=topic-search]");
+await page.waitForSelector("text=/(Found|No) .*harvest/", { timeout: 180_000 });
+const verseCard = page.locator("[data-testid=clip-card]", { has: page.locator("[data-testid=scripture]") }).first();
+await verseCard.waitFor({ timeout: 180_000 });
+const panel = verseCard.getByTestId("scripture");
+step("scripture: " + (await panel.locator("li").first().textContent()).slice(0, 110));
+await panel.locator("select").selectOption("BSB");
+await page.waitForFunction(
+  () => [...document.querySelectorAll("[data-testid=scripture] li")].some((li) => li.textContent.includes("not grow weary")),
+  null,
+  { timeout: 180_000 },
+);
+step("scripture in BSB: " + (await panel.locator("li").first().textContent()).slice(0, 110));
+await verseCard.scrollIntoViewIfNeeded();
+await verseCard.screenshot({ path: `${OUT}/11-scripture-card.png` });
+
+await page.goto(`${BASE}/settings`);
+await page.check("text=Clips need approval before they can be posted");
+await page.fill("#approver", "Pastor Femi");
+await page.click("button:has-text('Save settings')");
+await page.waitForSelector("text=Saved.");
+await page.goto(projectPage);
+const approvalCard = page.locator("[data-testid=clip-card]").first();
+const approval = approvalCard.getByTestId("approval");
+step("approval: " + (await approval.textContent()));
+step("post locked: " + (await approvalCard.locator("button:has-text('Post')").first().isDisabled()));
+await approval.locator("button:has-text('Send to Pastor Femi')").click();
+const link = await approval.getByTestId("approval-link").textContent();
+step("approval link made");
+
+const reviewer = await browser.newContext({ ...devices["iPhone 13"] });
+const phoneReview = await reviewer.newPage();
+phoneReview.on("pageerror", (e) => errors.push("review: " + e.message));
+await phoneReview.goto(link);
+await phoneReview.waitForSelector("video");
+await phoneReview.click("button:has-text('Ask for changes')");
+step("changes without a note: " + (await phoneReview.locator("main [role=alert]").first().textContent()));
+await phoneReview.fill("#note", "Start one sentence earlier.");
+await phoneReview.click("button:has-text('Ask for changes')");
+await phoneReview.waitForSelector("text=Changes requested");
+await phoneReview.screenshot({ path: `${OUT}/12-review-phone.png`, fullPage: true });
+await page.reload();
+step("after review: " + (await approval.textContent()));
+await approval.locator("button:has-text('Send again')").click();
+const link2 = await approval.getByTestId("approval-link").textContent();
+await phoneReview.goto(link2);
+await phoneReview.click("button:has-text('Approve')");
+await phoneReview.waitForSelector("text=Approved");
+await page.reload();
+step("approved: " + (await approval.textContent()) + " · post locked: " + (await approvalCard.locator("button:has-text('Post')").first().isDisabled()));
+await page.goto(`${BASE}/notifications`);
+step("notifications: " + (await page.locator("main li").allTextContents()).slice(0, 2).map((t) => t.slice(0, 70)).join(" || "));
+await reviewer.close();
 
 // Another user must not see this project.
 const projectUrl = (await page.goto(`${BASE}/dashboard`), await page.locator("a[href^='/projects/']").first().getAttribute("href"));

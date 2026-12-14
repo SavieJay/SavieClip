@@ -92,5 +92,27 @@ export const migrations: MigrationMeta[] = [
     "bps": true,
     "folderMillis": 1797262202093,
     "hash": "dd402eb1cc7cd09d50c083a76828b9d534a892f78eeb46582925090454827b7c"
+  },
+  {
+    "sql": [
+      "CREATE TABLE \"chapters\" (\n\t\"id\" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,\n\t\"project_id\" uuid NOT NULL,\n\t\"idx\" integer NOT NULL,\n\t\"start_sentence\" integer NOT NULL,\n\t\"end_sentence\" integer NOT NULL,\n\t\"start_sec\" double precision NOT NULL,\n\t\"end_sec\" double precision NOT NULL,\n\t\"title\" text NOT NULL,\n\t\"kind\" text NOT NULL,\n\t\"summary\" text DEFAULT '' NOT NULL,\n\t\"created_at\" timestamp with time zone DEFAULT now() NOT NULL\n);\n",
+      "\nALTER TABLE \"clips\" ADD COLUMN \"chapter_idx\" integer;",
+      "\nALTER TABLE \"clips\" ADD COLUMN \"scripture\" jsonb;",
+      "\nALTER TABLE \"clips\" ADD COLUMN \"scripture_settings\" jsonb DEFAULT '{}'::jsonb NOT NULL;",
+      "\nALTER TABLE \"clips\" ADD COLUMN \"approval_status\" text DEFAULT 'none' NOT NULL;",
+      "\nALTER TABLE \"clips\" ADD COLUMN \"approval_note\" text;",
+      "\nALTER TABLE \"clips\" ADD COLUMN \"approval_by\" text;",
+      "\nALTER TABLE \"clips\" ADD COLUMN \"approval_decided_at\" timestamp with time zone;",
+      "\nALTER TABLE \"clips\" ADD COLUMN \"approval_rev\" integer;",
+      "\nALTER TABLE \"profiles\" ADD COLUMN \"scripture_cards\" boolean DEFAULT true NOT NULL;",
+      "\nALTER TABLE \"profiles\" ADD COLUMN \"scripture_translation\" text DEFAULT 'KJV' NOT NULL;",
+      "\nALTER TABLE \"profiles\" ADD COLUMN \"require_approval\" boolean DEFAULT false NOT NULL;",
+      "\nALTER TABLE \"profiles\" ADD COLUMN \"approver_name\" text DEFAULT '' NOT NULL;",
+      "\nALTER TABLE \"chapters\" ADD CONSTRAINT \"chapters_project_id_projects_id_fk\" FOREIGN KEY (\"project_id\") REFERENCES \"public\".\"projects\"(\"id\") ON DELETE cascade ON UPDATE no action;",
+      "\nCREATE UNIQUE INDEX \"chapters_project_idx_uq\" ON \"chapters\" USING btree (\"project_id\",\"idx\");"
+    ],
+    "bps": true,
+    "folderMillis": 1797270801630,
+    "hash": "5b9fbcbaf52fcc5cd49020cf7d24ad01f5fdef862a0e1dea5fe8bf3f4922993a"
   }
 ];

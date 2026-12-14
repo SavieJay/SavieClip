@@ -12,6 +12,7 @@ import logging
 
 import anthropic
 
+from ..chapters import KINDS, Chapter
 from ..config import settings
 from ..sentences import Sentence
 from . import MAX_SECONDS, MIN_SECONDS, Pick
@@ -78,6 +79,41 @@ SCHEMA = {
 }
 
 
+CHAPTERS_SCHEMA = {
+    "type": "array",
+    "items": {
+        "type": "object",
+        "properties": {
+            "start_sentence": {"type": "integer"},
+            "title": {"type": "string"},
+            "kind": {"type": "string", "enum": sorted(KINDS)},
+            "summary": {"type": "string"},
+        },
+        "required": ["start_sentence", "title", "kind", "summary"],
+        "additionalProperties": False,
+    },
+}
+
+# The first pass over a video also splits it into chapters, in the same request.
+SCHEMA_WITH_CHAPTERS = {
+    "type": "object",
+    "properties": {"chapters": CHAPTERS_SCHEMA, "clips": SCHEMA["properties"]["clips"]},
+    "required": ["chapters", "clips"],
+    "additionalProperties": False,
+}
+
+CHAPTERS_ASK = """\
+First, divide the whole video into chapters, the parts a viewer would see in a table of contents.
+For a church service that means worship, prayer, scripture readings, the sermon (with a chapter for each
+main point when they are clear), the altar call, testimonies, announcements and the offering. For a podcast:
+the intro, each topic, ad reads and the outro. Chapters run in order and cover the whole transcript: give
+each chapter's first sentence, and it ends where the next one starts. Most chapters last 3 to 12 minutes,
+though a short prayer or reading can be its own chapter. Titles are at most 7 words, in the speaker's main
+language; the summary is one sentence in English. Kinds: teaching for sermons, lessons and talks; story for
+a long illustration or personal story; discussion for conversation; other when nothing fits.
+Then pick the clips. Never pick clips from worship, announcements, offering or ad chapters."""
+
+
 def format_transcript(sentences: list[Sentence]) -> str:
     lines = []
     for s in sentences:
@@ -92,25 +128,40 @@ class ClaudePicker:
         self.client = anthropic.Anthropic(max_retries=4)
 
     def pick(
-        self, sentences: list[Sentence], *, count: int, content_type: str, language: str, focus: str | None
-    ) -> list[Pick]:
+        self,
+        sentences: list[Sentence],
+        *,
+        count: int,
+        content_type: str,
+        language: str,
+        focus: str | None,
+        chapters: bool = False,
+        within: tuple[int, int] | None = None,
+        within_title: str = "",
+    ) -> tuple[list[Pick], list[Chapter]]:
+        """Clip picks and, when `chapters` is set, the video's chapters (else an empty list)."""
         ask = f"Pick the {count} best clips, strongest first."
         if focus:
             ask = (
                 f'The user is looking for moments about: "{focus}". '
                 f"Pick up to {count} clips about that, strongest first. Return fewer if fewer fit; never pad."
             )
+        if within:
+            name = f' (the chapter "{within_title}")' if within_title else ""
+            ask += f" Only pick clips from sentences {within[0]} to {within[1]}{name}. Return fewer if fewer are good; never pad."
         note = CONTENT_NOTES.get(content_type, "")
-        user = "\n".join(x for x in (note, f"Spoken language setting: {language}.", ask) if x)
+        parts = (note, f"Spoken language setting: {language}.", CHAPTERS_ASK if chapters else "", ask)
+        user = "\n".join(x for x in parts if x)
+        schema = SCHEMA_WITH_CHAPTERS if chapters else SCHEMA
 
-        # The transcript sits in a cached system block, so later topic searches
-        # on the same video reuse it instead of paying for it again.
+        # The transcript sits in a cached system block. Topic searches on the same video send the
+        # same system blocks and schema, so a second search soon after the first reuses the cache.
         with self.client.beta.messages.stream(
             model=settings.claude_model,
             max_tokens=32000,
             betas=["server-side-fallback-2026-07-01"],
             fallbacks="default",
-            output_config={"effort": "medium", "format": {"type": "json_schema", "schema": SCHEMA}},
+            output_config={"effort": "medium", "format": {"type": "json_schema", "schema": schema}},
             system=[
                 {"type": "text", "text": INSTRUCTIONS},
                 {"type": "text", "text": "Transcript:\n" + format_transcript(sentences), "cache_control": {"type": "ephemeral"}},
@@ -132,6 +183,10 @@ class ClaudePicker:
             getattr(message.usage, "cache_read_input_tokens", None),
             message.usage.output_tokens,
         )
+        found = [
+            Chapter(int(c["start_sentence"]), int(c["start_sentence"]), c["title"], c["kind"], c["summary"])
+            for c in data.get("chapters", [])
+        ]
         return [
             Pick(
                 start=int(c["start_sentence"]),
@@ -144,4 +199,4 @@ class ClaudePicker:
                 picker="claude",
             )
             for c in data["clips"]
-        ]
+        ], found

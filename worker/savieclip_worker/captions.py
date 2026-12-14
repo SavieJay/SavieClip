@@ -49,6 +49,7 @@ STYLES: dict[str, CaptionStyle] = {
 
 
 END_CARD_SECONDS = 3.0
+SCRIPTURE_SECONDS = 7.0  # how long a scripture card stays up, unless the next one or the end card comes first
 
 
 def _ass_color(hex_color: str, alpha: int = 0) -> str:
@@ -105,8 +106,11 @@ def build_ass(
     end_card: str = "",
     watermark: str | None = None,
     watermark_corner: str = "top-right",
+    scripture: list[dict] | None = None,
+    logo_on_top: bool = False,
 ) -> str:
-    """`words` are timed relative to the clip's start. Pass no words for a clip without captions."""
+    """`words` are timed relative to the clip's start. Pass no words for a clip without captions.
+    `scripture` cards ({"ref", "text", "at"}, timed like the words) show near the top of the frame."""
     vertical = height > width
     short_side = min(width, height)
     font_size = round(short_side * style.size * (1.0 if vertical else 0.8))
@@ -119,6 +123,9 @@ def build_ass(
     mark_align = 7 if watermark_corner == "top-left" else 9
     margin_h = round(width * 0.08)
     max_chars = 18 if vertical else 32
+    card_size = round(short_side * (0.042 if vertical else 0.036))
+    card_margin_h = round(width * (0.1 if vertical else 0.2))
+    card_margin_v = round(height * ((0.16 if logo_on_top else 0.08) if vertical else (0.2 if logo_on_top else 0.07)))
     border_style = 3 if style.boxed else 1
     back = _ass_color(style.outline_color, 0x30) if style.boxed else _ass_color("#000000", 0xFF)
 
@@ -140,6 +147,9 @@ def build_ass(
         f"Style: Mark,{font},{max(14, round(short_side * 0.03))},{_ass_color('#FFFFFF', 0x40)},{_ass_color('#FFFFFF', 0x40)},"
         f"{_ass_color('#000000', 0x80)},{_ass_color('#000000', 0xFF)},-1,0,0,0,100,100,0,0,1,1,0,{mark_align},"
         f"{round(width * 0.04)},{round(width * 0.04)},{round(height * 0.03)},1",
+        # BorderStyle 4 (libass 0.17+): one box behind the whole card rather than one per line.
+        f"Style: Verse,{font},{card_size},{_ass_color('#FFFFFF')},{_ass_color('#FFFFFF')},{_ass_color('#14121C', 0xFF)},"
+        f"{_ass_color('#14121C', 0x28)},0,0,0,0,100,100,0,0,4,{round(card_size * 0.6)},0,8,{card_margin_h},{card_margin_h},{card_margin_v},1",
         "",
         "[Events]",
         "Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text",
@@ -169,6 +179,18 @@ def build_ass(
                 else:
                     parts.append(tok)
             lines.append(f"Dialogue: 0,{_ts(start)},{_ts(end)},Caption,,0,0,0,,{' '.join(parts)}")
+
+    cards = sorted((c for c in scripture or [] if c.get("text", "").strip()), key=lambda c: c["at"])
+    for k, card in enumerate(cards):
+        start = max(0.0, card["at"])
+        end = min(start + SCRIPTURE_SECONDS, card_start, cards[k + 1]["at"] if k + 1 < len(cards) else clip_duration)
+        if end - start < 2.0:
+            continue
+        ref = _escape(card["ref"].upper())
+        lines.append(
+            f"Dialogue: 3,{_ts(start)},{_ts(end)},Verse,,0,0,0,,{{\\fad(300,300)}}"
+            f"{{\\b1\\c{highlight}\\fscx90\\fscy90}}{ref}{{\\r}}\\N{_escape(card['text'].strip())}"
+        )
 
     if card_start < clip_duration:
         lines.append(

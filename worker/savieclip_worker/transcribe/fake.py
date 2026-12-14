@@ -20,6 +20,7 @@ So what changed? Nothing changed except that I did not stop.
 Number one: start before you feel ready. Number two: show up when nobody is clapping.
 Number three, and this is the one that matters most: stay faithful in the small things.
 You see, the seed does not argue with the soil. It simply does what it was made to do.
+Galatians 6:9 puts it plainly. Do not grow weary in doing good, for the harvest comes in its season.
 If you remember one thing today, remember this. Your process is not a punishment; it is preparation.
 Somebody here is tired. I know you are tired. But tired is not the same as finished.
 What would happen if you gave it one more season? What would happen if you kept going?

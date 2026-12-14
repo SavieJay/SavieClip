@@ -104,6 +104,14 @@ export const profiles = pgTable("profiles", {
   defaultLanguage: text("default_language").notNull().default("en"),
   /** Names and terms the transcriber should spell correctly, one per line. */
   vocabulary: text("vocabulary").notNull().default(""),
+  /** Show a card with the verse when a scripture reference is said in a clip (each clip can override). */
+  scriptureCards: boolean("scripture_cards").notNull().default(true),
+  /** "KJV" | "BSB": the bundled translation scripture cards use. */
+  scriptureTranslation: text("scripture_translation").notNull().default("KJV"),
+  /** Clips need someone's approval (through a shared link) before they can be posted. */
+  requireApproval: boolean("require_approval").notNull().default(false),
+  /** Who usually approves, e.g. "Pastor Femi": shown on the approval page and in reminders. */
+  approverName: text("approver_name").notNull().default(""),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
 });
@@ -202,6 +210,20 @@ export const clips = pgTable(
     framingPersonCx: real("framing_person_cx"),
     /** Faces found in the clip (written by the worker). */
     framing: jsonb("framing").$type<FramingAnalysis>(),
+    /** Which chapter of the video the clip comes from (chapters.idx). */
+    chapterIdx: integer("chapter_idx"),
+    /** Scripture references said in the clip, found by the worker at its last render. */
+    scripture: jsonb("scripture").$type<ScriptureCard[]>(),
+    /** The user's choices for this clip's scripture cards. */
+    scriptureSettings: jsonb("scripture_settings").$type<ScriptureSettings>().notNull().default({}),
+    approvalStatus: text("approval_status").$type<ApprovalStatus>().notNull().default("none"),
+    /** The reviewer's note when they asked for changes (or left one with their approval). */
+    approvalNote: text("approval_note"),
+    /** The name the reviewer gave. */
+    approvalBy: text("approval_by"),
+    approvalDecidedAt: timestamp("approval_decided_at", { withTimezone: true }),
+    /** The preview revision that was approved or sent for review: any later change needs a new approval. */
+    approvalRev: integer("approval_rev"),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
@@ -209,6 +231,66 @@ export const clips = pgTable(
 );
 
 export type FramingMode = "auto" | "center" | "fit" | "split" | "person";
+
+export type ApprovalStatus = "none" | "pending" | "approved" | "changes_requested";
+
+/** A scripture reference said in a clip. `at` is seconds from the start of the clip. */
+export type ScriptureCard = {
+  ref: string;
+  at: number;
+  texts: Record<string, string>;
+  /** Shown in the video (not hidden by the user). */
+  show: boolean;
+  /** The text the card shows: the chosen translation or the user's own wording. */
+  text: string;
+};
+
+export type ScriptureSettings = {
+  /** Cards on or off for this clip; unset follows the profile setting. */
+  on?: boolean;
+  translation?: string;
+  /** References the user removed from this clip. */
+  hidden?: string[];
+  /** The user's own wording, by reference. */
+  text?: Record<string, string>;
+};
+
+export type ChapterKind =
+  | "worship"
+  | "prayer"
+  | "reading"
+  | "teaching"
+  | "story"
+  | "altar_call"
+  | "testimony"
+  | "announcements"
+  | "offering"
+  | "intro"
+  | "discussion"
+  | "ad"
+  | "outro"
+  | "other";
+
+/** The parts of a video, as a table of contents. Written by the worker with the first clip picks. */
+export const chapters = pgTable(
+  "chapters",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    projectId: uuid("project_id")
+      .notNull()
+      .references(() => projects.id, { onDelete: "cascade" }),
+    idx: integer("idx").notNull(),
+    startSentence: integer("start_sentence").notNull(),
+    endSentence: integer("end_sentence").notNull(),
+    startSec: doublePrecision("start_sec").notNull(),
+    endSec: doublePrecision("end_sec").notNull(),
+    title: text("title").notNull(),
+    kind: text("kind").$type<ChapterKind>().notNull(),
+    summary: text("summary").notNull().default(""),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex("chapters_project_idx_uq").on(t.projectId, t.idx)],
+);
 
 export type FramingPerson = {
   id: number;
@@ -481,7 +563,9 @@ export const notifications = pgTable(
     userId: text("user_id")
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
-    kind: text("kind").$type<"post_failed" | "post_published" | "account_expiring" | "account_reconnect">().notNull(),
+    kind: text("kind")
+      .$type<"post_failed" | "post_published" | "account_expiring" | "account_reconnect" | "clip_approved" | "clip_changes_requested">()
+      .notNull(),
     title: text("title").notNull(),
     body: text("body").notNull(),
     link: text("link"),

@@ -41,6 +41,8 @@ class RenderSpec:
     crf: int = 20
     plan: Plan = field(default_factory=lambda: Plan("center"))
     brand: Brand = field(default_factory=Brand)
+    # Scripture cards ({"ref", "text", "at"}), timed from the start of the rendered span (see clip_range).
+    scripture: list[dict] = field(default_factory=list)
 
 
 def clip_range(start: float, end: float, duration: float) -> tuple[float, float]:
@@ -211,6 +213,8 @@ def render_clip(
         end_card=brand.end_card,
         watermark="Made with SavieClip" if spec.watermark else None,
         watermark_corner="top-left" if logo_corner == "top-right" else "top-right",
+        scripture=spec.scripture,
+        logo_on_top=bool(logo_corner and logo_corner.startswith("top")),
     )
     ass_path = workdir / f"{dest.stem}.ass"
     ass_path.write_text(ass, encoding="utf-8")

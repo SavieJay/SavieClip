@@ -9,6 +9,10 @@ const body = z.object({
   currency: z.enum(["NGN", "USD"]).optional(),
   defaultLanguage: z.enum(ids(LANGUAGES)).optional(),
   vocabulary: z.string().max(5000, "Keep the word list under 5,000 characters.").optional(),
+  scriptureCards: z.boolean().optional(),
+  scriptureTranslation: z.enum(["KJV", "BSB"]).optional(),
+  requireApproval: z.boolean().optional(),
+  approverName: z.string().trim().max(80).optional(),
 });
 
 export const PATCH = route(async (req, user) => {

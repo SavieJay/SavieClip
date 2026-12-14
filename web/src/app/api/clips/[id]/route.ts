@@ -10,8 +10,17 @@ type Ctx = { params: Promise<{ id: string }> };
 
 const MAX_SECONDS = 180;
 
+const scripture = z.object({
+  on: z.boolean().optional(),
+  translation: z.enum(["KJV", "BSB"]).optional(),
+  hidden: z.array(z.string().max(60)).max(50).optional(),
+  text: z.record(z.string().max(60), z.string().trim().max(600)).optional(),
+});
+
 const body = z.union([
   z.object({ deleted: z.literal(true) }),
+  /** Scripture card choices for this clip; replaces the clip's previous choices. */
+  z.object({ scripture }),
   z.object({
     framingMode: z.enum(["auto", "center", "fit", "split", "person"]),
     /** With "person": where they sit across the frame (0 = left edge, 1 = right edge). */
@@ -31,6 +40,16 @@ export const PATCH = route<Ctx>(async (req, user, { params }) => {
 
   if ("deleted" in input) {
     await db.update(clips).set({ deleted: true }).where(eq(clips.id, clip.id));
+    return NextResponse.json({ ok: true });
+  }
+
+  if ("scripture" in input) {
+    const text = Object.fromEntries(Object.entries(input.scripture.text ?? {}).filter(([, v]) => v));
+    await db
+      .update(clips)
+      .set({ scriptureSettings: { ...input.scripture, text } })
+      .where(eq(clips.id, clip.id));
+    await refreshPreviews([clip.id]);
     return NextResponse.json({ ok: true });
   }
 

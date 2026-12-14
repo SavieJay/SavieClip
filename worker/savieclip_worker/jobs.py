@@ -11,13 +11,15 @@ from typing import Any, Callable
 import psycopg
 
 from . import db, storage
+from .chapters import Chapter, chapter_index
 from .config import settings
 from .errors import UserFacingError
 from .media import extract_audio, probe
 from .picking import Pick, pick_clips
 from .publishing.jobs import check_accounts, publish_gave_up, publish_post
 from .framing import Analysis, Plan, analyse, plan_for, thumbnail
-from .render import Brand, RenderSpec, clip_range, render_clip
+from .render import Brand, RenderSpec, clip_range, clip_words, render_clip
+from .scripture import DEFAULT_TRANSLATION, TRANSLATIONS, cards_for
 from .sentences import build_sentences
 from .transcribe import get_transcriber
 
@@ -57,7 +59,33 @@ def _vocabulary(conn: psycopg.Connection, user_id: str) -> list[str]:
     return [line.strip() for line in text.splitlines() if line.strip()][:200]
 
 
-def _insert_clips(conn: psycopg.Connection, project_id: str, picks: list[Pick], sentences: list[dict], focus: str | None) -> list[str]:
+def _save_chapters(conn: psycopg.Connection, project_id: str, chapters: list[Chapter], sentences: list[dict]) -> None:
+    conn.execute("delete from chapters where project_id = %s", (project_id,))
+    for k, c in enumerate(chapters):
+        j = c.to_json(sentences)
+        conn.execute(
+            """insert into chapters (project_id, idx, start_sentence, end_sentence, start_sec, end_sec, title, kind, summary)
+               values (%s, %s, %s, %s, %s, %s, %s, %s, %s)""",
+            (project_id, k, j["start_sentence"], j["end_sentence"], j["start_sec"], j["end_sec"], j["title"], j["kind"], j["summary"]),
+        )
+
+
+def _chapters(conn: psycopg.Connection, project_id: str) -> list[Chapter]:
+    rows = conn.execute(
+        "select start_sentence, end_sentence, title, kind, summary from chapters where project_id = %s order by idx",
+        (project_id,),
+    ).fetchall()
+    return [Chapter(r["start_sentence"], r["end_sentence"], r["title"], r["kind"], r["summary"]) for r in rows]
+
+
+def _insert_clips(
+    conn: psycopg.Connection,
+    project_id: str,
+    picks: list[Pick],
+    sentences: list[dict],
+    focus: str | None,
+    chapters: list[Chapter] | None = None,
+) -> list[str]:
     start_rank = conn.execute(
         "select coalesce(max(rank), 0) as r from clips where project_id = %s", (project_id,)
     ).fetchone()["r"]
@@ -65,11 +93,12 @@ def _insert_clips(conn: psycopg.Connection, project_id: str, picks: list[Pick], 
     for n, p in enumerate(picks, start=1):
         row = conn.execute(
             """insert into clips (project_id, rank, start_sentence, end_sentence, start_sec, end_sec,
-                   title, hook, payoff, reason, context_warning, focus, picker)
-               values (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s) returning id""",
+                   title, hook, payoff, reason, context_warning, focus, picker, chapter_idx)
+               values (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s) returning id""",
             (
                 project_id, start_rank + n, p.start, p.end, sentences[p.start]["s"], sentences[p.end]["e"],
                 p.title, p.hook, p.payoff, p.reason, p.context_warning or None, focus, p.picker,
+                chapter_index(chapters or [], p.start, p.end),
             ),
         ).fetchone()
         ids.append(str(row["id"]))
@@ -120,16 +149,19 @@ def process_project(ctx: Context, payload: dict[str, Any]) -> None:
 
     _set_project(conn, pid, status="picking", status_detail="Finding the best moments")
     ctx.progress(0.75)
-    picks = pick_clips(sentences, duration=info.duration, content_type=project["content_type"], language=project["language"])
+    picks, chapters = pick_clips(
+        sentences, duration=info.duration, content_type=project["content_type"], language=project["language"]
+    )
     conn.execute("delete from clips where project_id = %s", (pid,))  # a retried job starts clean
-    clip_ids = _insert_clips(conn, pid, picks, sentences, None)
+    _save_chapters(conn, pid, chapters, sentences)
+    clip_ids = _insert_clips(conn, pid, picks, sentences, None, chapters)
     for cid in clip_ids:
         db.enqueue(conn, "render_preview", {"clipId": cid})
     _set_project(conn, pid, status="ready", status_detail=f"Found {len(clip_ids)} clips")
 
 
 def pick_clips_job(ctx: Context, payload: dict[str, Any]) -> None:
-    """'Find me a clip about…': adds clips on a topic without repeating existing ones."""
+    """'Find me a clip about…' (or 'find clips in this chapter'): adds clips without repeating existing ones."""
     conn = ctx.conn
     project = _project(conn, payload["projectId"])
     pid = str(project["id"])
@@ -141,21 +173,35 @@ def pick_clips_job(ctx: Context, payload: dict[str, Any]) -> None:
     existing = conn.execute(
         "select start_sentence, end_sentence from clips where project_id = %s and not deleted", (pid,)
     ).fetchall()
-    _set_project(conn, pid, status_detail=f'Searching for "{focus}"' if focus else "Finding more moments")
-    picks = pick_clips(
+    stored = _chapters(conn, pid)
+    within = payload.get("chapter")
+    within = int(within) if isinstance(within, int) and 0 <= within < len(stored) else None
+    where = f' in "{stored[within].title}"' if within is not None else ""
+    _set_project(conn, pid, status_detail=f'Searching for "{focus}"' if focus else f"Finding more moments{where}")
+    picks, chapters = pick_clips(
         sentences,
         duration=project["duration_sec"] or 0,
         content_type=project["content_type"],
         language=project["language"],
         focus=focus,
         avoid=[(r["start_sentence"], r["end_sentence"]) for r in existing],
+        chapters=stored or None,  # a project from before chapters existed gets them now
+        within=within,
     )
-    clip_ids = _insert_clips(conn, pid, picks, sentences, focus)
+    if not stored:
+        _save_chapters(conn, pid, chapters, sentences)
+        conn.execute(
+            """update clips c set chapter_idx = ch.idx from chapters ch
+               where c.project_id = %s and ch.project_id = c.project_id
+                 and (c.start_sentence + c.end_sentence) / 2 between ch.start_sentence and ch.end_sentence""",
+            (pid,),
+        )
+    clip_ids = _insert_clips(conn, pid, picks, sentences, focus, chapters)
     for cid in clip_ids:
         db.enqueue(conn, "render_preview", {"clipId": cid})
-    detail = f'Found {len(clip_ids)} new clips for "{focus}"' if focus else f"Found {len(clip_ids)} more clips"
+    detail = f'Found {len(clip_ids)} new clips for "{focus}"' if focus else f"Found {len(clip_ids)} more clips{where}"
     if not clip_ids:
-        detail = f'No new clips found for "{focus}"' if focus else "No more clips found"
+        detail = f'No new clips found for "{focus}"' if focus else f"No more clips found{where}"
     _set_project(conn, pid, status_detail=detail)
 
 
@@ -228,6 +274,33 @@ def _brand(conn: psycopg.Connection, user_id: str, workdir: Path) -> tuple[Brand
     return brand, row["caption_style"]
 
 
+def _scripture(conn: psycopg.Connection, clip: dict[str, Any], user_id: str, words: list[dict]) -> list[dict]:
+    """Finds the scripture references said in the clip, stores them for the editor, and returns
+    the cards to burn in: none when the user turned cards off for this clip or by default."""
+    profile = conn.execute(
+        "select scripture_cards, scripture_translation from profiles where user_id = %s", (user_id,)
+    ).fetchone() or {"scripture_cards": True, "scripture_translation": DEFAULT_TRANSLATION}
+    chosen = clip.get("scripture_settings") or {}
+    translation = chosen.get("translation") or profile["scripture_translation"]
+    if translation not in TRANSLATIONS:
+        translation = DEFAULT_TRANSLATION
+    cards = cards_for(
+        words,
+        translation=translation,
+        hidden=set(chosen.get("hidden") or []),
+        custom={k: str(v) for k, v in (chosen.get("text") or {}).items()},
+    )
+    # Stored only if the clip still has the bounds these were found for.
+    conn.execute(
+        "update clips set scripture = %s where id = %s and start_sec = %s and end_sec = %s",
+        (db.to_json(cards), clip["id"], clip["start_sec"], clip["end_sec"]),
+    )
+    on = chosen.get("on")
+    if on is None:
+        on = profile["scripture_cards"]
+    return [c for c in cards if c["show"]] if on else []
+
+
 def _render(
     ctx: Context,
     clip: dict[str, Any],
@@ -248,6 +321,8 @@ def _render(
         analysis = _analysis(ctx, clip, project, source, workdir)
         plan = plan_for(analysis, aspect, clip["framing_mode"], clip["framing_person_cx"])
         brand, brand_style = _brand(conn, project["user_id"], workdir)
+        start, end = clip_range(clip["start_sec"], clip["end_sec"], project["duration_sec"])
+        cards = _scripture(conn, clip, project["user_id"], clip_words(words, start, end))
         spec = RenderSpec(
             start=clip["start_sec"],
             end=clip["end_sec"],
@@ -258,6 +333,7 @@ def _render(
             watermark=watermark,
             plan=plan,
             brand=brand,
+            scripture=cards,
         )
         out = render_clip(
             source,

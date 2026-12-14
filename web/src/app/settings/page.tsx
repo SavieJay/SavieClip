@@ -28,6 +28,10 @@ export default async function Settings() {
             currency: (profile?.currency as "NGN" | "USD") ?? "USD",
             defaultLanguage: profile?.defaultLanguage ?? "en",
             vocabulary: profile?.vocabulary ?? "",
+            scriptureCards: profile?.scriptureCards ?? true,
+            scriptureTranslation: profile?.scriptureTranslation ?? "KJV",
+            requireApproval: profile?.requireApproval ?? false,
+            approverName: profile?.approverName ?? "",
           }}
           plan={active.plan}
           minutesLeft={Math.floor(balance / 60)}

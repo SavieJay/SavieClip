@@ -14,6 +14,7 @@ import logging
 import re
 from dataclasses import dataclass, field
 
+from ..chapters import SKIP_KINDS, Chapter, chapter_index, finalize_chapters, heuristic_chapters
 from ..config import settings
 from ..sentences import Sentence
 
@@ -117,24 +118,56 @@ def pick_clips(
     language: str,
     focus: str | None = None,
     avoid: list[tuple[int, int]] | None = None,
-) -> list[Pick]:
+    chapters: list[Chapter] | None = None,
+    within: int | None = None,
+) -> tuple[list[Pick], list[Chapter]]:
     """Runs the best available picker, then `finalize`. Falls back to the heuristic picker
-    if Claude is not configured or the request fails, so a project never ends up with no clips."""
-    count = 5 if focus else clip_count_for(duration)
+    if Claude is not configured or the request fails, so a project never ends up with no clips.
+
+    With `chapters` None this is the first pass over the video: the chapters are worked out too
+    and returned. `within` limits the picks to one chapter ("find clips in this chapter")."""
+    first_pass = chapters is None
+    count = 5 if (focus or within is not None) else clip_count_for(duration)
+    span_ = None
+    if within is not None and chapters and 0 <= within < len(chapters):
+        span_ = (chapters[within].start, chapters[within].end)
     raw: list[Pick] = []
+    found: list[Chapter] = []
     if settings.use_claude:
         try:
             from .claude import ClaudePicker
 
-            raw = ClaudePicker().pick(sentences, count=count, content_type=content_type, language=language, focus=focus)
+            raw, found = ClaudePicker().pick(
+                sentences,
+                count=count,
+                content_type=content_type,
+                language=language,
+                focus=focus,
+                chapters=first_pass,
+                within=span_,
+                within_title=chapters[within].title if span_ and chapters and within is not None else "",
+            )
         except Exception:  # noqa: BLE001 - any failure falls back to the heuristic picker
             log.exception("Claude picker failed; using heuristic picker")
     if not raw:
         from .heuristic import heuristic_picks
 
-        raw = heuristic_picks(sentences, count=count * 2, focus=focus)
+        raw = heuristic_picks(sentences, count=count * (6 if span_ else 2), focus=focus)
+
+    if first_pass:
+        chapters = finalize_chapters(found, sentences) if found else heuristic_chapters(sentences, content_type)
+
+    def inside(p: Pick) -> bool:
+        return span_ is None or span_[0] <= (p.start + p.end) // 2 <= span_[1]
+
+    def skipped(p: Pick) -> bool:
+        k = chapter_index(chapters or [], p.start, p.end)
+        return k is not None and chapters[k].kind in SKIP_KINDS
 
     # Treat clips that already exist as taken, so topic searches only add new moments.
     existing = [Pick(start=s, end=e, title="", hook="", payoff="", reason="") for s, e in (avoid or [])]
-    merged = finalize(existing + raw, sentences, limit=None)
-    return [p for p in merged if p.title][:count]
+    merged = [p for p in finalize(existing + raw, sentences, limit=None) if p.title and inside(p)]
+    if not focus and span_ is None:
+        # Worship, announcements, offering and ad reads rarely make good clips; drop them unless that's all there is.
+        merged = [p for p in merged if not skipped(p)] or merged
+    return merged[:count], chapters or []

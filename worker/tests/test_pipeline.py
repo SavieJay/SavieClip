@@ -76,6 +76,33 @@ def test_full_pipeline_and_refund(env):
         assert 15 <= c["end_sec"] - c["start_sec"] <= 90
         assert c["reason"]
 
+    # Chapters cover the whole video, and every clip knows which chapter it comes from.
+    chapters = conn.execute("select * from chapters where project_id = %s order by idx", (pid,)).fetchall()
+    assert chapters and chapters[0]["start_sentence"] == 0
+    for a, b in zip(chapters, chapters[1:]):
+        assert b["start_sentence"] == a["end_sentence"] + 1
+    assert all(c["chapter_idx"] is not None for c in clips)
+
+    # A clip where a verse is quoted gets a scripture card, in the profile's translation.
+    sentences = conn.execute("select sentences from transcripts where project_id = %s", (pid,)).fetchone()["sentences"]
+    verse = next(s["i"] for s in sentences if "Galatians" in s["text"])
+    s0, s1 = max(0, verse - 1), min(len(sentences) - 1, verse + 2)
+    conn.execute("update profiles set scripture_translation = 'BSB' where user_id = %s", (user_id,))
+    cid = conn.execute(
+        """insert into clips (project_id, rank, start_sentence, end_sentence, start_sec, end_sec, title, hook, payoff, reason, picker)
+           values (%s, 99, %s, %s, %s, %s, 'Harvest', 'h', 'p', 'r', 'test') returning id""",
+        (pid, s0, s1, sentences[s0]["s"], sentences[s1]["e"]),
+    ).fetchone()["id"]
+    db.enqueue(conn, "render_preview", {"clipId": str(cid)})
+    while main.run_one(conn):
+        pass
+    card_clip = conn.execute("select * from clips where id = %s", (cid,)).fetchone()
+    assert card_clip["preview_status"] == "ready"
+    [card] = card_clip["scripture"]
+    assert card["ref"] == "Galatians 6:9" and card["show"]
+    assert card["text"] == card["texts"]["BSB"] and "weary" in card["text"]
+    assert 0 < card["at"] < card_clip["end_sec"] - card_clip["start_sec"]
+
     # Topic search adds new, non-overlapping clips.
     db.enqueue(conn, "pick_clips", {"projectId": str(pid), "focus": "seed and soil"})
     while main.run_one(conn):

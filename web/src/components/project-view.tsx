@@ -1,6 +1,9 @@
 "use client";
 
 import { AlertTriangle, ChevronLeft, Download, FileText, PencilLine, Send, Sparkles, Trash2 } from "lucide-react";
+import { ApprovalPanel } from "./approval-panel";
+import { ChapterList } from "./chapter-list";
+import { ScripturePanel } from "./scripture-panel";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
@@ -22,9 +25,11 @@ async function call(url: string, method: string, body?: unknown) {
   return data;
 }
 
+const isSearching = (detail: string | null) => Boolean(detail?.startsWith("Searching") || detail?.startsWith("Finding more moments"));
+
 function isBusy(v: View) {
   if (["uploading", "queued", "transcribing", "picking"].includes(v.project.status)) return true;
-  if (v.project.statusDetail?.startsWith("Searching") || v.project.statusDetail === "Finding more moments") return true;
+  if (isSearching(v.project.statusDetail)) return true;
   return v.clips.some(
     (c) => c.previewStatus === "pending" || c.previewStatus === "rendering" || c.exports.some((e) => e.status === "queued" || e.status === "rendering"),
   );
@@ -35,6 +40,7 @@ export function ProjectView({ initial }: { initial: View }) {
   const [view, setView] = useState(initial);
   const [toast, setToast] = useState<string | null>(null);
   const [posting, setPosting] = useState<{ exportId: string; clipTitle: string } | null>(null);
+  const [chapter, setChapter] = useState<number | null>(null);
 
   const refresh = useCallback(async () => {
     const res = await fetch(`/api/projects/${initial.project.id}`);
@@ -63,6 +69,7 @@ export function ProjectView({ initial }: { initial: View }) {
   };
 
   const { project } = view;
+  const shown = chapter === null ? view.clips : view.clips.filter((c) => c.chapterIdx === chapter);
   const processing = ["uploading", "queued", "transcribing", "picking"].includes(project.status);
 
   return (
@@ -100,11 +107,39 @@ export function ProjectView({ initial }: { initial: View }) {
       {project.status === "ready" && (
         <>
           <TopicSearch projectId={project.id} detail={project.statusDetail} onSearch={(focus) => act(() => call(`/api/projects/${project.id}/search`, "POST", { focus }))} />
+          {view.chapters.length > 1 && (
+            <ChapterList
+              chapters={view.chapters}
+              clips={view.clips}
+              selected={chapter}
+              busy={isSearching(project.statusDetail)}
+              onSelect={setChapter}
+              onFind={(idx) => act(() => call(`/api/projects/${project.id}/search`, "POST", { focus: "", chapter: idx }))}
+            />
+          )}
+          {chapter !== null && shown.length === 0 && (
+            <p className="mt-6 rounded-2xl bg-paper px-4 py-3 text-sm text-ink-soft">
+              No clips from this chapter yet. Use “Find clips here” to look for some.
+            </p>
+          )}
           <div className="mt-6 grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3 [&>*]:min-w-0">
-            {view.clips.map((clip) => (
+            {shown.map((clip) => (
               <ClipCard
                 key={clip.id}
                 clip={clip}
+                chapterTitle={clip.chapterIdx !== null ? view.chapters[clip.chapterIdx]?.title ?? null : null}
+                settings={view.settings}
+                onScripture={(scripture) => act(() => call(`/api/clips/${clip.id}`, "PATCH", { scripture }))}
+                onAskApproval={async () => {
+                  try {
+                    const r = await call(`/api/clips/${clip.id}/approval`, "POST");
+                    await refresh();
+                    return r.url as string;
+                  } catch (err) {
+                    setToast(err instanceof Error ? err.message : "Something went wrong.");
+                    return null;
+                  }
+                }}
                 plan={view.plan}
                 defaultStyle={view.captionStyle}
                 onFraming={(framingMode, personCx) =>
@@ -185,7 +220,7 @@ function Processing({ detail, status }: { detail: string | null; status: string 
 
 function TopicSearch({ detail, onSearch }: { projectId: string; detail: string | null; onSearch: (focus: string) => void }) {
   const [focus, setFocus] = useState("");
-  const searching = detail?.startsWith("Searching") || detail === "Finding more moments";
+  const searching = isSearching(detail);
   return (
     <div className="mt-8 rounded-3xl bg-violet-soft p-4 ring-1 ring-violet/15 sm:p-5">
       <label htmlFor="topic" className="mb-2 flex items-center gap-2 text-sm font-semibold text-violet">
@@ -207,7 +242,7 @@ function TopicSearch({ detail, onSearch }: { projectId: string; detail: string |
           maxLength={200}
           disabled={searching}
         />
-        <button className="btn bg-violet text-white hover:bg-violet/90" disabled={searching}>
+        <button data-testid="topic-search" className="btn bg-violet text-white hover:bg-violet/90" disabled={searching}>
           {searching ? "Searching…" : focus.trim() ? "Find clips" : "Find more clips"}
         </button>
       </form>
@@ -218,6 +253,10 @@ function TopicSearch({ detail, onSearch }: { projectId: string; detail: string |
 
 function ClipCard({
   clip,
+  chapterTitle,
+  settings,
+  onScripture,
+  onAskApproval,
   plan,
   defaultStyle,
   onFraming,
@@ -228,6 +267,10 @@ function ClipCard({
   onPost,
 }: {
   clip: ClipView;
+  chapterTitle: string | null;
+  settings: View["settings"];
+  onScripture: (scripture: ClipView["scriptureSettings"]) => Promise<void>;
+  onAskApproval: () => Promise<string | null>;
   plan: string;
   defaultStyle: string;
   onFraming: (mode: string, personCx?: number) => Promise<void>;
@@ -251,7 +294,7 @@ function ClipCard({
   };
 
   return (
-    <article className="card flex flex-col overflow-hidden" data-testid="clip-card">
+    <article id={`clip-${clip.id}`} className="card flex scroll-mt-24 flex-col overflow-hidden" data-testid="clip-card">
       <div className="relative aspect-[9/16] max-h-[460px] bg-stage">
         {clip.previewUrl && clip.previewStatus === "ready" ? (
           <video src={clip.previewUrl} controls playsInline preload="metadata" className="h-full w-full object-contain" />
@@ -272,6 +315,7 @@ function ClipCard({
         <h3 className="font-display text-lg font-bold leading-snug">{clip.title}</h3>
         <p className="mt-1 text-sm text-ink-soft" data-testid="clip-range">
           {fmt(clip.startSec)}–{fmt(clip.endSec)} in the full video
+          {chapterTitle && <> · {chapterTitle}</>}
         </p>
 
         <dl className="mt-4 space-y-2 rounded-2xl bg-violet-soft/60 p-3.5 text-sm ring-1 ring-violet/10">
@@ -325,6 +369,8 @@ function ClipCard({
           />
         )}
 
+        <ScripturePanel clip={clip} defaults={settings} disabled={busy} onSave={(next) => run(() => onScripture(next))} />
+
         <FramingPicker clip={clip} disabled={busy} onChoose={(mode, cx) => run(() => onFraming(mode, cx))} />
 
         <p className="mb-1.5 mt-4 text-sm font-medium">Length</p>
@@ -371,6 +417,15 @@ function ClipCard({
             </div>
           )}
 
+          <ApprovalPanel
+            approval={clip.approval}
+            required={settings.requireApproval}
+            approverName={settings.approverName}
+            title={clip.title}
+            ready={clip.previewStatus === "ready"}
+            onAsk={onAskApproval}
+          />
+
           {clip.exports.length > 0 && (
             <ul className="mt-4 space-y-2 text-sm">
               {clip.exports.map((e) => (
@@ -381,7 +436,13 @@ function ClipCard({
                   </span>
                   {e.status === "done" ? (
                     <span className="flex w-full flex-wrap items-center gap-2">
-                      <button type="button" className="btn-primary btn-sm" onClick={() => onPost(e.id)}>
+                      <button
+                        type="button"
+                        className="btn-primary btn-sm"
+                        onClick={() => onPost(e.id)}
+                        disabled={settings.requireApproval && clip.approval.state !== "approved"}
+                        title={settings.requireApproval && clip.approval.state !== "approved" ? "Needs approval before posting" : undefined}
+                      >
                         <Send className="size-4" aria-hidden /> Post
                       </button>
                       <a href={`/api/exports/${e.id}/download`} className="btn-ghost btn-sm">

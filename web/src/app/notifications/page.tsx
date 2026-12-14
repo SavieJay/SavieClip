@@ -17,6 +17,8 @@ const TONE: Record<string, [string, typeof Info]> = {
   account_reconnect: ["bg-bad/10 text-bad", AlertTriangle],
   account_expiring: ["bg-warn/10 text-warn", Clock],
   post_published: ["bg-ok/10 text-ok", CheckCircle2],
+  clip_approved: ["bg-ok/10 text-ok", CheckCircle2],
+  clip_changes_requested: ["bg-warn/10 text-warn", AlertTriangle],
 };
 
 export default async function Notifications() {

@@ -28,7 +28,9 @@ Sign up → upload → transcribe → AI picks clips with reasons → preview �
 | Brand kit: caption font, colours and position, logo, end card, with a live preview | ✅ |
 | Caption editor: fix a sentence once and every clip using it updates; corrections can join your word list | ✅ |
 | "No captions" option | ✅ |
-| Scripture cards, chapters, approval queue | ⏳ stage 5 |
+| Chapters: the video as a table of contents (worship, prayer, readings, sermon points, altar call…); clips grouped by chapter, "find clips in this chapter"; worship, announcements and offering skipped when picking | ✅ with Claude; a simpler splitter without a key |
+| Scripture cards: "John 3:16", "Romans 8, 28", "First Corinthians thirteen verse four" shown on screen when said; KJV or Berean Standard Bible, edit the wording or hide a card | ✅ bundled public-domain text, no key needed |
+| Approval before posting: send a clip as a link (WhatsApp or copy), the reviewer approves or asks for changes from their phone with no account; posting locked until approved, edits need a fresh look | ✅ |
 | Monthly plans: Paystack (naira, card) and Stripe (dollars) | ✅ built and tested with simulated payments; needs live test keys before launch |
 | One-month passes in naira by card, bank transfer or USSD (no auto-renew) | ✅ same |
 | Minute packs; minutes never expire, even after cancelling | ✅ |
@@ -80,7 +82,7 @@ Videos go straight from the browser to storage (Cloudflare R2 in production) wit
 
 **Previews stay current.** Anything that changes how a clip looks (trim, framing, a caption fix, the brand kit) bumps the clip's preview revision and queues a new preview; a render only publishes if its revision is still the latest.
 
-**Bundled assets** (in `worker/savieclip_worker/`): caption fonts under the SIL Open Font License (`fonts/`), all checked for Yoruba, Igbo and Hausa letters; the YuNet face model under the MIT licence (`models/`). The test face in `worker/tests/fixtures/` is a public-domain NASA photo.
+**Bundled assets** (in `worker/savieclip_worker/`): caption fonts under the SIL Open Font License (`fonts/`), all checked for Yoruba, Igbo and Hausa letters; the YuNet face model under the MIT licence (`models/`); the King James Version and the Berean Standard Bible (public domain) for scripture cards (`bible/`, see its README). The test face in `worker/tests/fixtures/` is a public-domain NASA photo.
 
 ## Running it locally
 
