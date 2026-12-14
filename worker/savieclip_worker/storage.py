@@ -2,8 +2,12 @@
 
 from __future__ import annotations
 
+import hashlib
+import hmac
 import re
 import shutil
+import time
+from urllib.parse import urlencode
 from pathlib import Path
 
 from .config import settings
@@ -66,3 +70,21 @@ def put(path: Path, key: str, content_type: str = "video/mp4") -> None:
         return
     _check_key(key)
     _s3_client().upload_file(str(path), settings.s3_bucket, key, ExtraArgs={"ContentType": content_type})
+
+
+def public_url(key: str, ttl: int = 6 * 3600) -> str:
+    """A time-limited link a platform can fetch the file from (Instagram and Facebook pull videos
+    from a URL). With local storage this only works if the web app is reachable from the internet."""
+    _check_key(key)
+    if settings.storage_driver != "local":
+        return _s3_client().generate_presigned_url(
+            "get_object", Params={"Bucket": settings.s3_bucket, "Key": key}, ExpiresIn=ttl
+        )
+    fields = {"key": key, "exp": str(int(time.time()) + ttl)}
+    return f"{settings.app_url}/api/storage/file?{urlencode({**fields, 'sig': sign_local(fields)})}"
+
+
+def sign_local(fields: dict[str, str]) -> str:
+    """Same signature as signLocal in web/src/lib/storage.ts."""
+    payload = "&".join(f"{k}={fields[k]}" for k in sorted(fields))
+    return hmac.new(settings.storage_signing_secret.encode(), payload.encode(), hashlib.sha256).hexdigest()

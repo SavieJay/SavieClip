@@ -1,7 +1,7 @@
 import "server-only";
 import { and, asc, desc, eq, inArray } from "drizzle-orm";
 import { db } from "@/db";
-import { brandKits, clips, exportsTable, transcripts, type Sentence } from "@/db/schema";
+import { brandKits, clips, exportsTable, posts, socialAccounts, transcripts, type Sentence } from "@/db/schema";
 import { ownedProject } from "./api";
 import { activePlan } from "./billing/core";
 import { creditBalance } from "./credits";
@@ -10,7 +10,7 @@ import { storage } from "./storage";
 /** Everything the project page shows, in one JSON-safe object. Polled while work is running. */
 export async function loadProjectView(userId: string, projectId: string) {
   const project = await ownedProject(userId, projectId);
-  const [transcript, clipRows, balance, active, brand] = await Promise.all([
+  const [transcript, clipRows, balance, active, brand, accounts] = await Promise.all([
     db.query.transcripts.findFirst({
       where: eq(transcripts.projectId, project.id),
       columns: { provider: true, sentences: true },
@@ -19,6 +19,11 @@ export async function loadProjectView(userId: string, projectId: string) {
     creditBalance(userId),
     activePlan(userId),
     db.query.brandKits.findFirst({ where: eq(brandKits.userId, userId), columns: { captionStyle: true } }),
+    db
+      .select({ id: socialAccounts.id, platform: socialAccounts.platform, name: socialAccounts.name, status: socialAccounts.status })
+      .from(socialAccounts)
+      .where(eq(socialAccounts.userId, userId))
+      .orderBy(asc(socialAccounts.platform), asc(socialAccounts.name)),
   ]);
 
   const exportRows = clipRows.length
@@ -27,6 +32,13 @@ export async function loadProjectView(userId: string, projectId: string) {
         .from(exportsTable)
         .where(inArray(exportsTable.clipId, clipRows.map((c) => c.id)))
         .orderBy(desc(exportsTable.createdAt))
+    : [];
+
+  const postRows = exportRows.length
+    ? await db
+        .select({ exportId: posts.exportId, accountId: posts.accountId, status: posts.status, scheduledAt: posts.scheduledAt })
+        .from(posts)
+        .where(inArray(posts.exportId, exportRows.map((e) => e.id)))
     : [];
 
   const sentences: Sentence[] = transcript?.sentences ?? [];
@@ -78,6 +90,9 @@ export async function loadProjectView(userId: string, projectId: string) {
           framing: e.framing,
           error: e.error,
           createdAt: e.createdAt.toISOString(),
+          posts: postRows
+            .filter((p) => p.exportId === e.id && p.status !== "canceled")
+            .map((p) => ({ accountId: p.accountId, status: p.status, scheduledAt: p.scheduledAt.toISOString() })),
         })),
     })),
   );
@@ -96,6 +111,7 @@ export async function loadProjectView(userId: string, projectId: string) {
     },
     demoTranscript: transcript?.provider === "fake",
     clips: clipViews,
+    accounts,
     balanceSeconds: balance,
     plan: active.plan,
     /** The export panel starts on the brand kit's caption style. */

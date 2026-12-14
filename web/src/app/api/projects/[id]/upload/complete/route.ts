@@ -32,7 +32,7 @@ export const POST = route<Ctx>(async (req, user, { params }) => {
       .set({ status: "queued", statusDetail: "Waiting to start", uploadId: null })
       .where(and(eq(projects.id, project.id), eq(projects.status, "uploading")))
       .returning({ id: projects.id });
-    if (updated.length) await enqueue("process_project", { projectId: project.id }, tx);
+    if (updated.length) await enqueue("process_project", { projectId: project.id }, { tx });
   });
   return NextResponse.json({ ok: true });
 });

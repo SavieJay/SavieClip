@@ -15,6 +15,7 @@ from .config import settings
 from .errors import UserFacingError
 from .media import extract_audio, probe
 from .picking import Pick, pick_clips
+from .publishing.jobs import check_accounts, publish_gave_up, publish_post
 from .framing import Analysis, Plan, analyse, plan_for, thumbnail
 from .render import Brand, RenderSpec, clip_range, render_clip
 from .sentences import build_sentences
@@ -327,6 +328,8 @@ def on_final_failure(conn: psycopg.Connection, job: dict[str, Any], message: str
         conn.execute("update clips set preview_status = 'failed', updated_at = now() where id = %s", (payload["clipId"],))
     elif job["type"] == "render_export":
         refund_export(conn, payload["exportId"], message)
+    elif job["type"] == "publish_post":
+        publish_gave_up(conn, payload, message)
 
 
 def refund_export(conn: psycopg.Connection, export_id: str, message: str) -> None:
@@ -350,4 +353,6 @@ HANDLERS: dict[str, Callable[[Context, dict[str, Any]], None]] = {
     "pick_clips": pick_clips_job,
     "render_preview": render_preview,
     "render_export": render_export,
+    "publish_post": publish_post,
+    "check_accounts": check_accounts,
 }

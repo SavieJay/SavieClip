@@ -16,7 +16,7 @@ export async function refreshPreviews(clipIds: string[]) {
       .update(clips)
       .set({ previewRev: sql`${clips.previewRev} + 1`, previewStatus: "pending", updatedAt: new Date() })
       .where(inArray(clips.id, clipIds));
-    for (const id of clipIds) await enqueue("render_preview", { clipId: id }, tx);
+    for (const id of clipIds) await enqueue("render_preview", { clipId: id }, { tx });
   });
 }
 

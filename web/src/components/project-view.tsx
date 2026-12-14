@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import type { ClipView, ProjectView as View } from "@/lib/project-view";
 import { ASPECTS, CAPTION_STYLES } from "@/lib/options";
+import { ScheduleDialog } from "./schedule-dialog";
 import { StatusBadge } from "./status-badge";
 
 const fmt = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
@@ -32,6 +33,7 @@ export function ProjectView({ initial }: { initial: View }) {
   const router = useRouter();
   const [view, setView] = useState(initial);
   const [toast, setToast] = useState<string | null>(null);
+  const [posting, setPosting] = useState<{ exportId: string; clipTitle: string } | null>(null);
 
   const refresh = useCallback(async () => {
     const res = await fetch(`/api/projects/${initial.project.id}`);
@@ -115,6 +117,7 @@ export function ProjectView({ initial }: { initial: View }) {
                 }
                 onTrim={(start, end) => act(() => call(`/api/clips/${clip.id}`, "PATCH", { start, end }))}
                 onDelete={() => act(() => call(`/api/clips/${clip.id}`, "PATCH", { deleted: true }))}
+                onPost={(exportId) => setPosting({ exportId, clipTitle: clip.title })}
                 onExport={(aspect, captionStyle) =>
                   act(async () => {
                     await call(`/api/clips/${clip.id}/export`, "POST", { aspect, captionStyle });
@@ -126,6 +129,21 @@ export function ProjectView({ initial }: { initial: View }) {
             ))}
           </div>
         </>
+      )}
+
+      {posting && (
+        <ScheduleDialog
+          exportId={posting.exportId}
+          clipTitle={posting.clipTitle}
+          accounts={view.accounts}
+          existing={view.clips.flatMap((c) => c.exports).find((e) => e.id === posting.exportId)?.posts ?? []}
+          onClose={() => setPosting(null)}
+          onDone={(message) => {
+            setPosting(null);
+            setToast(message);
+            refresh();
+          }}
+        />
       )}
 
       {toast && (
@@ -200,6 +218,7 @@ function ClipCard({
   onTrim,
   onDelete,
   onExport,
+  onPost,
 }: {
   clip: ClipView;
   plan: string;
@@ -209,6 +228,7 @@ function ClipCard({
   onTrim: (start: number, end: number) => Promise<void>;
   onDelete: () => Promise<void>;
   onExport: (aspect: string, captionStyle: string) => Promise<void>;
+  onPost: (exportId: string) => void;
 }) {
   const [showText, setShowText] = useState(false);
   const [exporting, setExporting] = useState(false);
@@ -346,7 +366,15 @@ function ClipCard({
                     {e.framing && e.framing !== "center" && ` · ${FRAMING_LABEL[e.framing] ?? e.framing}`}
                   </span>
                   {e.status === "done" ? (
-                    <a href={`/api/exports/${e.id}/download`} className="font-semibold text-brand hover:underline">Download</a>
+                    <span className="flex items-center gap-3">
+                      {e.posts.length > 0 && (
+                        <Link href="/calendar" className="text-ink-soft hover:text-ink">
+                          {e.posts.every((p) => p.status === "published") ? "Posted" : "Scheduled"} · {e.posts.length}
+                        </Link>
+                      )}
+                      <button type="button" className="font-semibold text-brand hover:underline" onClick={() => onPost(e.id)}>Post</button>
+                      <a href={`/api/exports/${e.id}/download`} className="font-semibold text-brand hover:underline">Download</a>
+                    </span>
                   ) : e.status === "failed" ? (
                     <span className="text-red-700" title={e.error ?? undefined}>Failed · refunded</span>
                   ) : (

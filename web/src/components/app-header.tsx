@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Logo } from "./logo";
+import { NotificationBell } from "./notification-bell";
 import { SignOutButton } from "./sign-out-button";
 
 export function AppHeader({ minutesLeft }: { minutesLeft?: number }) {
@@ -10,6 +11,8 @@ export function AppHeader({ minutesLeft }: { minutesLeft?: number }) {
           <Logo />
           <nav className="hidden gap-5 text-sm text-ink-soft sm:flex">
             <Link href="/dashboard" className="hover:text-ink">Projects</Link>
+            <Link href="/calendar" className="hover:text-ink">Calendar</Link>
+            <Link href="/accounts" className="hover:text-ink">Accounts</Link>
             <Link href="/brand" className="hover:text-ink">Brand</Link>
             <Link href="/billing" className="hover:text-ink">Billing</Link>
             <Link href="/settings" className="hover:text-ink">Settings</Link>
@@ -21,6 +24,7 @@ export function AppHeader({ minutesLeft }: { minutesLeft?: number }) {
               {minutesLeft} export min left
             </Link>
           )}
+          <NotificationBell />
           <SignOutButton />
         </div>
       </div>

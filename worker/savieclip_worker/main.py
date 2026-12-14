@@ -17,6 +17,7 @@ from . import db
 from .config import settings
 from .errors import UserFacingError
 from .jobs import HANDLERS, Context, on_final_failure
+from .publishing.jobs import schedule_checks
 
 log = logging.getLogger("savieclip.worker")
 _stop = threading.Event()
@@ -97,6 +98,7 @@ def main() -> None:
         "claude" if settings.use_claude else "heuristic",
         settings.storage_driver,
     )
+    schedule_checks(db.connect())
     signal.signal(signal.SIGTERM, lambda *_: _stop.set())
     signal.signal(signal.SIGINT, lambda *_: _stop.set())
     threads = [threading.Thread(target=_listen, daemon=True)]

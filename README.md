@@ -5,7 +5,7 @@ Turn long videos (sermons, podcasts, livestreams, lectures) into short vertical 
 - [`docs/research.md`](docs/research.md): what LyrClip offers and what users of AI clipping tools complain about, with sources.
 - [`docs/product-spec.md`](docs/product-spec.md): the full feature list, how SavieClip fixes each complaint, and the build order.
 
-## What's built (stages 1 to 3: the core loop, the editor and billing)
+## What's built (stages 1 to 4: the core loop, the editor, billing and publishing)
 
 Sign up → upload → transcribe → AI picks clips with reasons → preview → trim → export with karaoke captions → download.
 
@@ -36,7 +36,13 @@ Sign up → upload → transcribe → AI picks clips with reasons → preview �
 | Free plan topped up to 15 minutes every month | ✅ |
 | Billing page: plan, minutes history, payments | ✅ |
 | Renewal reminder emails | ⏳ needs an email provider |
-| Scheduling and posting to social platforms | ⏳ stage 4 |
+| Connect YouTube, TikTok, Facebook Pages, Instagram (professional) and X | ✅ built; each needs a developer app (and app review for TikTok and Meta) before it can be tried |
+| Schedule a clip to several accounts at once, in your own time zone; edit, move, cancel | ✅ |
+| Calendar: coming up, posted, and a "needs attention" list with the reason each post failed | ✅ |
+| Automatic retries for temporary trouble; no retries for refused posts; a post never goes out twice | ✅ |
+| Account health: sign-ins renewed before they run out, warnings before a post would fail, "Check now" | ✅ |
+| Notifications in the app for posted, failed and expiring | ✅ (email and WhatsApp alerts need a provider) |
+| Send to my phone: QR code opens the video and caption on a phone, no sign-in; share straight to WhatsApp Status | ✅ |
 | Chrome extension, YouTube import | ⏳ stage 6 |
 
 ## How it fits together
@@ -53,6 +59,8 @@ Videos go straight from the browser to storage (Cloudflare R2 in production) wit
 **Framing.** When a preview is made, the worker samples the clip four times a second, finds faces with the YuNet model (OpenCV, CPU), joins them into people and stores the result on the clip. Each render then chooses a layout for its shape: follow one speaker with a calm camera (it only moves when they near the edge of the shot), split the screen for two people far apart, show the whole frame over a blurred copy for a group, or centre when nobody is found. The user can override this per clip.
 
 **Billing.** Paystack and Stripe webhooks are turned into a few provider-neutral events (`web/src/lib/billing/core.ts`), so both follow the same rules. Every grant is keyed by the provider's payment reference and the ledger rejects a second grant with the same key. The return page also asks the provider directly, so a plan appears straight away even if a webhook is late.
+
+**Publishing.** A scheduled post is a row with a version number, and a `publish_post` job queued for its time. Moving, editing or cancelling a post bumps the version, so a job queued for the old version does nothing. Failures come in three kinds: the account needs reconnecting (the account is flagged, no retry), the platform refused the post (the reason is shown, no retry), or temporary trouble (retried for about 15 minutes, then reported). A post the worker lost track of mid-upload is reported, not retried, so it can't go out twice. A `check_accounts` job runs every 6 hours: it renews sign-ins, notices revoked access and warns about posts due in the next 48 hours. Sign-in tokens are stored encrypted (AES-256-GCM with `TOKEN_ENCRYPTION_KEY`). Platform code is in `worker/savieclip_worker/publishing/`; none of it has been run against the real platforms yet.
 
 **Previews stay current.** Anything that changes how a clip looks (trim, framing, a caption fix, the brand kit) bumps the clip's preview revision and queues a new preview; a render only publishes if its revision is still the latest.
 
@@ -104,7 +112,7 @@ With the app running, the browser smoke test signs up, uploads, trims, searches,
 node scripts/e2e-smoke.mjs path/to/test-video.mp4
 ```
 
-It also upgrades, renews, cancels, resumes and buys minutes, so run the app with `BILLING_FAKE=true` (simulated payments; the server refuses it in production).
+It also upgrades, renews, cancels, resumes and buys minutes, and connects test channels, posts, schedules, fixes a refused post, handles revoked access and opens the send-to-phone page. Run the app with `BILLING_FAKE=true` and `SOCIAL_FAKE=true` (simulated payments and a "Test channel" platform). A production build refuses both unless `ALLOW_TEST_MODES_IN_PRODUCTION=yes-for-local-testing` is set, which is only for testing a production build on your own machine.
 
 The web tests include the billing rules against the test database: every payment grants its minutes exactly once, however often a provider repeats a webhook.
 
@@ -116,4 +124,10 @@ Add these as secrets, never in the repo:
 - **Cloudflare R2** bucket and keys (`STORAGE_DRIVER=s3`), with CORS allowing PUT from your site and exposing `ETag`.
 - **Postgres** (Supabase or similar).
 - **Paystack** secret key (`PAYSTACK_SECRET_KEY`). Plans are created in Paystack automatically from the prices in `web/src/lib/pricing.ts`. Set the webhook URL to `<your site>/api/billing/webhook/paystack`. The Paystack integration hasn't been run against Paystack yet: test every flow with `sk_test_` keys first (monthly card plan, one-month pass by transfer and USSD, a pack, cancel, resume, a renewal).
+- **`TOKEN_ENCRYPTION_KEY`**: a long random string that encrypts social sign-ins. Set it before connecting any account, and keep it: changing it disconnects everyone.
+- **Social platforms**, each with the redirect URL `<your site>/api/social/<name>/callback`:
+  - YouTube: a Google Cloud project with the YouTube Data API (`GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`; redirect name `youtube`). Until Google audits the project, uploads are private-only.
+  - TikTok: a developer app with Login Kit and the Content Posting API (`TIKTOK_CLIENT_KEY`, `TIKTOK_CLIENT_SECRET`). Posts go to the creator's TikTok inbox to finish in the app; set `TIKTOK_DIRECT_POST=1` once TikTok has audited the app.
+  - Facebook and Instagram: a Meta app with the permissions in `web/src/lib/social/oauth.ts` approved in App Review (`META_APP_ID`, `META_APP_SECRET`; redirect name `meta`). Both fetch videos from a link, so storage must be R2 (or reachable from the internet).
+  - X: a developer app with OAuth 2.0 (`X_CLIENT_ID`, `X_CLIENT_SECRET`) on a plan that allows media upload.
 - **Stripe** secret key and webhook signing secret (`STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`); the events to send are listed in `.env.example`.

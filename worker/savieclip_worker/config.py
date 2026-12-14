@@ -34,6 +34,21 @@ class Settings:
     anthropic_api_key: str = field(default_factory=lambda: _env("ANTHROPIC_API_KEY"))
     claude_model: str = field(default_factory=lambda: _env("CLAUDE_MODEL", "claude-opus-5-5"))
 
+    # Publishing. The web app's address (for signed file links), the shared secrets, and each
+    # platform's app credentials, used to refresh tokens.
+    app_url: str = field(default_factory=lambda: _env("BETTER_AUTH_URL", "http://localhost:3000").rstrip("/"))
+    storage_signing_secret: str = field(default_factory=lambda: _env("STORAGE_SIGNING_SECRET", "dev-only-storage-secret"))
+    token_encryption_key: str = field(default_factory=lambda: _env("TOKEN_ENCRYPTION_KEY", "dev-only-token-encryption-key"))
+    google_client_id: str = field(default_factory=lambda: _env("GOOGLE_CLIENT_ID"))
+    google_client_secret: str = field(default_factory=lambda: _env("GOOGLE_CLIENT_SECRET"))
+    tiktok_client_key: str = field(default_factory=lambda: _env("TIKTOK_CLIENT_KEY"))
+    tiktok_client_secret: str = field(default_factory=lambda: _env("TIKTOK_CLIENT_SECRET"))
+    # Until TikTok audits the app, posts go to the creator's TikTok inbox to finish in the app.
+    tiktok_direct_post: bool = field(default_factory=lambda: _env("TIKTOK_DIRECT_POST") == "1")
+    meta_graph_version: str = field(default_factory=lambda: _env("META_GRAPH_VERSION", "v24.0"))
+    x_client_id: str = field(default_factory=lambda: _env("X_CLIENT_ID"))
+    x_client_secret: str = field(default_factory=lambda: _env("X_CLIENT_SECRET"))
+
     caption_font: str = field(default_factory=lambda: _env("CAPTION_FONT", "Inter"))
     concurrency: int = field(default_factory=lambda: int(_env("WORKER_CONCURRENCY", "2")))
     max_source_seconds: int = field(default_factory=lambda: int(_env("MAX_SOURCE_SECONDS", str(4 * 3600 + 15 * 60))))

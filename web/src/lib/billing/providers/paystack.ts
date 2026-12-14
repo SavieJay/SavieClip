@@ -14,9 +14,11 @@ import type { Provider } from "./types";
  * Recurring plans can only be charged to a saved card, so monthly subscriptions are card-only.
  * Anyone can instead buy a one-month pass (or a minutes pack) with any payment channel.
  *
- * NOT YET RUN AGAINST PAYSTACK: the field names below follow Paystack's API as we understand it
- * and must be checked with test keys (sk_test_...) before launch. Everything Paystack-specific
- * is in this file; the billing rules it feeds are shared and tested.
+ * Request shapes and endpoints (initialize, verify, plan, customer, subscription enable/disable)
+ * are checked against Paystack's official Node SDK (@paystack/paystack-sdk 1.2.2), which is
+ * generated from its OpenAPI description. NOT YET RUN AGAINST PAYSTACK: the webhook payload
+ * fields and the customer's `subscriptions` list aren't in that SDK and must be checked with
+ * test keys (sk_test_...) before launch. The billing rules this feeds are shared and tested.
  */
 
 const API = "https://api.paystack.co";
@@ -189,7 +191,8 @@ export const paystackProvider: Provider = {
         currency: "NGN",
         reference,
         callback_url: `${baseUrl}/billing/return?provider=paystack&ref=${reference}`,
-        metadata: { userId: user.id, kind, item },
+        // Paystack takes metadata as a JSON string.
+        metadata: JSON.stringify({ userId: user.id, kind, item }),
         ...(plan ? { plan, channels: ["card"] } : {}),
       },
     });

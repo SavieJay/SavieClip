@@ -80,9 +80,13 @@ def fail_job(conn: psycopg.Connection, job: dict[str, Any], error: str, retry: b
     return False
 
 
-def enqueue(conn: psycopg.Connection, job_type: str, payload: dict[str, Any]) -> int:
+def enqueue(
+    conn: psycopg.Connection, job_type: str, payload: dict[str, Any], delay_seconds: int = 0, max_attempts: int = 3
+) -> int:
     row = conn.execute(
-        "insert into jobs (type, payload) values (%s, %s) returning id", (job_type, Jsonb(payload))
+        """insert into jobs (type, payload, run_after, max_attempts)
+           values (%s, %s, now() + make_interval(secs => %s), %s) returning id""",
+        (job_type, Jsonb(payload), delay_seconds, max_attempts),
     ).fetchone()
     conn.execute("select pg_notify('jobs', %s)", (job_type,))
     return row["id"]

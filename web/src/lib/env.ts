@@ -22,6 +22,23 @@ const schema = z.object({
   /** Dollar payments. */
   STRIPE_SECRET_KEY: z.string().optional(),
   STRIPE_WEBHOOK_SECRET: z.string().optional(),
+  /** Encrypts social login tokens at rest. Must match the worker's value. */
+  TOKEN_ENCRYPTION_KEY: z.string().min(16).default("dev-only-token-encryption-key"),
+  /** Social platforms. Each is offered only when its app credentials are set. */
+  GOOGLE_CLIENT_ID: z.string().optional(),
+  GOOGLE_CLIENT_SECRET: z.string().optional(),
+  TIKTOK_CLIENT_KEY: z.string().optional(),
+  TIKTOK_CLIENT_SECRET: z.string().optional(),
+  META_APP_ID: z.string().optional(),
+  META_APP_SECRET: z.string().optional(),
+  META_GRAPH_VERSION: z.string().default("v24.0"),
+  X_CLIENT_ID: z.string().optional(),
+  X_CLIENT_SECRET: z.string().optional(),
+  /** "true" adds a "Test channel" that posts nowhere. Development and tests only. */
+  SOCIAL_FAKE: z
+    .enum(["true", "false", ""])
+    .default("false")
+    .transform((v) => v === "true"),
   /** "true" simulates both providers with a test checkout page. Development and tests only. */
   BILLING_FAKE: z
     .enum(["true", "false", ""])
@@ -41,7 +58,23 @@ if (
   throw new Error("Set BETTER_AUTH_SECRET (and STORAGE_SIGNING_SECRET when using local storage) in production.");
 }
 
-if (env.BILLING_FAKE && process.env.NODE_ENV === "production" && process.env.NEXT_PHASE !== "phase-production-build"
-    && process.env.ALLOW_FAKE_BILLING_IN_PRODUCTION !== "yes-for-local-testing") {
-  throw new Error("BILLING_FAKE must not be used in production.");
+const anySocial = env.GOOGLE_CLIENT_ID || env.TIKTOK_CLIENT_KEY || env.META_APP_ID || env.X_CLIENT_ID;
+if (
+  anySocial &&
+  process.env.NODE_ENV === "production" &&
+  process.env.NEXT_PHASE !== "phase-production-build" &&
+  env.TOKEN_ENCRYPTION_KEY.startsWith("dev-only")
+) {
+  throw new Error("Set TOKEN_ENCRYPTION_KEY in production before connecting social accounts.");
+}
+
+// Test modes simulate payments and posting. A production build may use them only on a local machine.
+const testModes = [env.BILLING_FAKE && "BILLING_FAKE", env.SOCIAL_FAKE && "SOCIAL_FAKE"].filter(Boolean);
+if (
+  testModes.length &&
+  process.env.NODE_ENV === "production" &&
+  process.env.NEXT_PHASE !== "phase-production-build" &&
+  process.env.ALLOW_TEST_MODES_IN_PRODUCTION !== "yes-for-local-testing"
+) {
+  throw new Error(`${testModes.join(" and ")} must not be used in production.`);
 }

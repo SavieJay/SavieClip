@@ -6,7 +6,7 @@
 //     -t 200 -c:v libx264 -preset veryfast -pix_fmt yuv420p -c:a aac test.mp4
 import { execFileSync } from "node:child_process";
 import { createRequire } from "node:module";
-const { chromium } = createRequire(import.meta.url)("playwright");
+const { chromium, devices } = createRequire(import.meta.url)("playwright");
 
 const BASE = process.env.BASE_URL ?? "http://localhost:3000";
 const VIDEO = process.argv[2];
@@ -119,6 +119,102 @@ const file = `${OUT}/downloaded.mp4`;
 await download.saveAs(file);
 step("downloaded " + download.suggestedFilename());
 await page.screenshot({ path: `${OUT}/05-after-export.png`, fullPage: true });
+
+// Publishing (needs SOCIAL_FAKE=true on the server: the "Test channel" platform).
+const projectPage = page.url();
+const connectTest = async () => {
+  await page.goto(`${BASE}/accounts`);
+  await page.click("a:has-text('Test channel')");
+  await page.waitForSelector("text=/Connected 1 account/");
+};
+for (let i = 0; i < 3; i++) await connectTest();
+step("accounts: " + (await page.locator("article p.font-semibold").allTextContents()).join(" | "));
+const openPost = async () => {
+  await page.goto(projectPage);
+  await first.locator("button:has-text('Post')").click();
+  await page.waitForSelector("[role=dialog]");
+};
+const dialog = page.locator("[role=dialog]");
+const accountBoxes = dialog.locator("input[type=checkbox]");
+
+// 1) Post now to the first account.
+await openPost();
+await accountBoxes.nth(0).check();
+await dialog.locator("#caption").fill("Grace that holds you on the hard days. #sermon #gracechapel");
+await dialog.getByLabel("Now", { exact: true }).check();
+await page.screenshot({ path: `${OUT}/10-schedule-dialog.png` });
+await dialog.locator("button:has-text('Post now')").click();
+await page.waitForSelector("text=/Posting to 1 account now/");
+step("post now: toast shown");
+
+// 2) Schedule for later on the second account, then move it to now with a caption the platform refuses.
+await openPost();
+step("dialog shows: " + (await dialog.locator("label").allTextContents()).filter((t) => t.includes("Test channel")).join(" | "));
+await accountBoxes.nth(1).check();
+await dialog.locator("#caption").fill("Fresh mercy every morning [fail-reject]");
+await dialog.locator("button:has-text('Schedule')").click();
+await page.waitForSelector("text=/Scheduled for/");
+step("scheduled: " + (await page.locator("[role=status]").textContent()));
+
+await page.goto(`${BASE}/calendar`);
+await page.waitForSelector("text=Posted", { timeout: 60_000 });
+await page.screenshot({ path: `${OUT}/11-calendar.png`, fullPage: true });
+step("calendar: " + (await page.locator("article").allTextContents()).map((t) => t.slice(0, 90)).join(" || "));
+const later = page.locator("article", { hasText: "Fresh mercy" });
+await later.locator("button:has-text('Edit')").click();
+const pad = (n) => String(n).padStart(2, "0");
+const d = new Date();
+await later.locator("input[type=datetime-local]").fill(`${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`);
+await later.locator("button:has-text('Save')").click();
+await page.waitForSelector("text=Didn't post", { timeout: 60_000 });
+step("refused post: " + (await page.locator("article", { hasText: "Fresh mercy" }).locator("p.bg-red-50").textContent()));
+await page.screenshot({ path: `${OUT}/12-calendar-failed.png`, fullPage: true });
+const failedCard = page.locator("article", { hasText: "Fresh mercy" });
+await failedCard.locator("button:has-text('Edit')").click();
+await failedCard.locator("textarea").fill("Fresh mercy every morning. #sermon");
+await failedCard.locator("button:has-text('Save')").click();
+await page.waitForFunction(() => !document.body.textContent.includes("Didn't post"), null, { timeout: 60_000 });
+await page.waitForFunction(() => document.querySelectorAll("article").length && [...document.querySelectorAll("article")].every((a) => a.textContent.includes("Posted")), null, { timeout: 60_000 });
+step("after fixing caption: " + (await page.locator("article").allTextContents()).map((t) => t.slice(0, 60)).join(" || "));
+
+// 3) Access revoked on the third account: the post fails and the account asks to be reconnected.
+await openPost();
+await accountBoxes.nth(2).check();
+await dialog.locator("#caption").fill("Hold on [fail-auth]");
+await dialog.getByLabel("Now", { exact: true }).check();
+await dialog.locator("button:has-text('Post now')").click();
+await page.waitForSelector("text=/Posting to 1 account now/");
+await page.goto(`${BASE}/calendar`);
+await page.waitForSelector("text=Didn't post", { timeout: 60_000 });
+step("revoked: " + (await page.locator("article", { hasText: "Hold on" }).locator("p.bg-red-50").textContent()));
+await page.goto(`${BASE}/accounts`);
+await page.screenshot({ path: `${OUT}/13-accounts.png`, fullPage: true });
+step("accounts: " + (await page.locator("article").allTextContents()).map((t) => t.replace(/\s+/g, " ").slice(0, 110)).join(" || "));
+await openPost();
+step("broken account in dialog: " + (await dialog.locator("label", { has: page.locator("input:disabled") }).allTextContents()).join(" | "));
+await dialog.locator("button:has-text('Close')").click();
+
+step("header: " + (await page.textContent("header")).replace(/\s+/g, " "));
+await page.goto(`${BASE}/notifications`);
+step("notifications: " + (await page.locator("li").allTextContents()).map((t) => t.slice(0, 70)).join(" || "));
+await page.screenshot({ path: `${OUT}/14-notifications.png`, fullPage: true });
+
+// 4) Send to phone: the link opens without signing in, on a phone-sized screen.
+await page.goto(`${BASE}/calendar`);
+await page.locator("article").first().locator("button:has-text('Send to phone')").click();
+await page.waitForSelector("[aria-label='QR code'] svg");
+const linkRes = await page.request.post(`${BASE}/api/exports/${await page.locator("article").first().getAttribute("data-export")}/phone`);
+const { url: phoneUrl } = await linkRes.json();
+const phoneCtx = await browser.newContext({ ...devices["Pixel 7"] });
+const phone = await phoneCtx.newPage();
+await phone.goto(phoneUrl);
+await phone.waitForSelector("video");
+const vidOk = await phone.evaluate(() => new Promise((r) => { const v = document.querySelector("video"); v.readyState >= 1 ? r(v.duration) : (v.onloadedmetadata = () => r(v.duration)); v.onerror = () => r("error"); }));
+step(`phone page: ${await phone.textContent("h1")} · video ${vidOk}s · caption: ${(await phone.locator(".card p").textContent()).slice(0, 40)}`);
+await phone.screenshot({ path: `${OUT}/15-phone.png`, fullPage: true });
+const expired = await phone.goto(`${BASE}/p/${phoneUrl.split("/p/")[1].slice(0, -3)}xyz`);
+step(`tampered phone link: ${expired.status()} ${await phone.textContent("h1")}`);
+await phoneCtx.close();
 
 await page.goto(`${BASE}/pricing`);
 await page.screenshot({ path: `${OUT}/06-pricing.png`, fullPage: true });

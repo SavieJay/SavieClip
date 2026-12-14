@@ -53,7 +53,7 @@ export const POST = route<Ctx>(async (req, user, { params }) => {
       })
       .returning({ id: exportsTable.id });
     await tx.insert(creditLedger).values({ userId: user.id, delta: -cost, reason: "export", refId: row.id });
-    await enqueue("render_export", { exportId: row.id }, tx);
+    await enqueue("render_export", { exportId: row.id }, { tx });
     return row.id;
   });
 

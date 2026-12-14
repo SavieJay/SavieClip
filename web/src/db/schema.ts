@@ -396,7 +396,110 @@ export const providerPlans = pgTable(
   (t) => [uniqueIndex("provider_plans_uq").on(t.provider, t.key)],
 );
 
-export type JobType = "process_project" | "pick_clips" | "render_preview" | "render_export";
+export type Platform = "youtube" | "tiktok" | "facebook" | "instagram" | "x" | "test";
+
+/**
+ * - ok: working.
+ * - expiring: the login runs out soon and can't be renewed automatically; reconnect.
+ * - needs_reconnect: the platform rejected the login; nothing can post until it's reconnected.
+ */
+export type AccountStatus = "ok" | "expiring" | "needs_reconnect";
+
+/** A connected social account. Tokens are encrypted (AES-256-GCM) with TOKEN_ENCRYPTION_KEY. */
+export const socialAccounts = pgTable(
+  "social_accounts",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    platform: text("platform").$type<Platform>().notNull(),
+    /** The channel, page or profile id on the platform. */
+    externalId: text("external_id").notNull(),
+    name: text("name").notNull(),
+    avatarUrl: text("avatar_url"),
+    accessToken: text("access_token").notNull(),
+    refreshToken: text("refresh_token"),
+    tokenExpiresAt: timestamp("token_expires_at", { withTimezone: true }),
+    /** When the refresh token itself runs out, if the platform says (TikTok: a year). */
+    refreshExpiresAt: timestamp("refresh_expires_at", { withTimezone: true }),
+    /** Platform specifics, e.g. the Facebook Page an Instagram account posts through. */
+    meta: jsonb("meta").$type<Record<string, string>>().notNull().default({}),
+    status: text("status").$type<AccountStatus>().notNull().default("ok"),
+    /** Plain words for the panel: why it needs attention. */
+    statusDetail: text("status_detail"),
+    lastCheckedAt: timestamp("last_checked_at", { withTimezone: true }),
+    lastPostedAt: timestamp("last_posted_at", { withTimezone: true }),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [uniqueIndex("social_accounts_uq").on(t.userId, t.platform, t.externalId)],
+);
+
+export type PostStatus = "scheduled" | "publishing" | "published" | "failed" | "canceled";
+/** Why a post failed, which decides what we suggest: reconnect, change the clip, or try again. */
+export type PostErrorKind = "reconnect" | "rejected" | "temporary";
+
+/** One clip going to one account at one time. */
+export const posts = pgTable(
+  "posts",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    exportId: uuid("export_id")
+      .notNull()
+      .references(() => exportsTable.id, { onDelete: "cascade" }),
+    accountId: uuid("account_id")
+      .notNull()
+      .references(() => socialAccounts.id, { onDelete: "cascade" }),
+    caption: text("caption").notNull(),
+    /** YouTube needs a title; other platforms use the caption only. */
+    title: text("title"),
+    scheduledAt: timestamp("scheduled_at", { withTimezone: true }).notNull(),
+    status: text("status").$type<PostStatus>().notNull().default("scheduled"),
+    /** Bumped on every reschedule; a queued publish job for an older version does nothing. */
+    version: integer("version").notNull().default(0),
+    attempts: integer("attempts").notNull().default(0),
+    error: text("error"),
+    errorKind: text("error_kind").$type<PostErrorKind>(),
+    externalId: text("external_id"),
+    externalUrl: text("external_url"),
+    publishedAt: timestamp("published_at", { withTimezone: true }),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [index("posts_user_time_idx").on(t.userId, t.scheduledAt), index("posts_account_idx").on(t.accountId)],
+);
+
+/** Messages for the user: failed posts, logins about to run out. Shown in the app. */
+export const notifications = pgTable(
+  "notifications",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    kind: text("kind").$type<"post_failed" | "post_published" | "account_expiring" | "account_reconnect">().notNull(),
+    title: text("title").notNull(),
+    body: text("body").notNull(),
+    link: text("link"),
+    /** One notice per situation: the same warning isn't repeated every check. */
+    dedupeKey: text("dedupe_key").notNull(),
+    readAt: timestamp("read_at", { withTimezone: true }),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex("notifications_dedupe_uq").on(t.userId, t.dedupeKey), index("notifications_user_idx").on(t.userId, t.createdAt)],
+);
+
+export type JobType =
+  | "process_project"
+  | "pick_clips"
+  | "render_preview"
+  | "render_export"
+  | "publish_post"
+  | "check_accounts";
 
 /** Work queue shared with the Python worker (claimed with FOR UPDATE SKIP LOCKED). */
 export const jobs = pgTable(

@@ -85,7 +85,7 @@ SavieClip has its own name, brand, design and copy. It matches LyrClip's **featu
 
 **Decided:** both audiences (churches and podcasters) from the start; prices in naira and dollars from day one.
 
-Stages 1 to 3 are built; see the status table in the main README. Decided in stage 3: the brand kit stays on every plan (paid plans remove the corner mark and add minutes); changing plan starts the new plan at once and stops the old one renewing, keeping both payments' minutes, so no proration is needed; naira buyers can pay one month at a time by transfer or USSD, because Paystack can only renew card payments.
+Stages 1 to 4 are built; see the status table in the main README. Decided in stage 3: the brand kit stays on every plan (paid plans remove the corner mark and add minutes); changing plan starts the new plan at once and stops the old one renewing, keeping both payments' minutes, so no proration is needed; naira buyers can pay one month at a time by transfer or USSD, because Paystack can only renew card payments. Decided in stage 4: TikTok posts go to the creator's inbox until TikTok audits the app; a post the worker lost track of mid-upload is reported, never retried, so nothing posts twice; "send to my phone" also covers WhatsApp Status, which has no posting API; warnings appear in the app (email and WhatsApp alerts wait for a provider).
 
 1. **Core loop**: sign up → upload → transcribe → AI picks with reasons → preview → export MP4 with karaoke captions. _This is the product; everything else builds on it._
 2. **Editor**: trim to sentences, caption styles, transcript editing, brand kit, reframe and speaker choice, aspect ratios.
