@@ -54,6 +54,7 @@ worker/   Python worker: ffmpeg, transcription, clip picking (Claude), caption r
 scripts/  dev.sh (runs both) and e2e-smoke.mjs (browser test of the whole flow).
 design-system/savieclip/MASTER.md   The design system: colours, type, components, rules.
 .claude/skills/ui-ux-pro-max/       UI/UX design skill (MIT, from nextlevelbuilder/ui-ux-pro-max-skill).
+.claude/skills/{redesign-screen,search,best-practices,plain-writing}/   Mobbin skills (MIT, from mobbin/skills). They need the Mobbin MCP: add the Mobbin plugin or connector on claude.ai.
 ```
 
 ## Design
