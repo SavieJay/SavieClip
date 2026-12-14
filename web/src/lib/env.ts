@@ -83,8 +83,13 @@ export const uploadsOpen =
   process.env.NODE_ENV !== "production" ||
   process.env.ALLOW_TEST_MODES_IN_PRODUCTION === "yes-for-local-testing";
 
-// Test modes simulate payments and posting. A production build may use them only on a local machine.
-const testModes = [env.BILLING_FAKE && "BILLING_FAKE", env.SOCIAL_FAKE && "SOCIAL_FAKE"].filter(Boolean);
+// Test modes simulate payments and posting, or let imports reach local addresses.
+// A production build may use them only on a local machine.
+const testModes = [
+  env.BILLING_FAKE && "BILLING_FAKE",
+  env.SOCIAL_FAKE && "SOCIAL_FAKE",
+  process.env.IMPORT_ALLOW_PRIVATE_HOSTS === "1" && "IMPORT_ALLOW_PRIVATE_HOSTS",
+].filter(Boolean);
 if (
   testModes.length &&
   process.env.NODE_ENV === "production" &&

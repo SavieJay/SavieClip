@@ -356,6 +356,36 @@ await page.goto(`${BASE}/notifications`);
 step("notifications: " + (await page.locator("main li").allTextContents()).slice(0, 2).map((t) => t.slice(0, 70)).join(" || "));
 await reviewer.close();
 
+// Stage 6: import from a link. Needs IMPORT_ALLOW_PRIVATE_HOSTS=1 on the app and worker, since the file is served locally.
+const http = await import("node:http");
+const fs = await import("node:fs");
+const fileServer = http.createServer((req, res) => {
+  if (req.url !== "/Harvest_Sunday.mp4") return res.writeHead(404).end();
+  res.writeHead(200, { "content-type": "video/mp4", "content-length": fs.statSync(VIDEO).size });
+  fs.createReadStream(VIDEO).pipe(res);
+});
+await new Promise((ok) => fileServer.listen(0, "127.0.0.1", ok));
+const fileUrl = `http://127.0.0.1:${fileServer.address().port}/Harvest_Sunday.mp4`;
+
+const signedOut = await browser.newContext();
+const visitor = await signedOut.newPage();
+await visitor.goto(`${BASE}/dashboard?import=${encodeURIComponent(fileUrl)}`);
+step("signed out import → " + new URL(visitor.url()).pathname + new URL(visitor.url()).search.slice(0, 40));
+await signedOut.close();
+
+await page.goto(`${BASE}/dashboard?import=${encodeURIComponent("https://www.youtube.com/watch?v=dQw4w9WgXcQ")}`);
+step("youtube link: " + (await page.textContent("#import-help")).slice(0, 90));
+await page.screenshot({ path: `${OUT}/16-import-youtube.png`, fullPage: false });
+await page.goto(`${BASE}/dashboard?import=${encodeURIComponent(fileUrl)}`);
+step("file link: " + (await page.textContent("#import-help")).slice(0, 60));
+await page.click("button:has-text('Import and find clips')");
+await page.waitForURL("**/projects/**", { timeout: 60_000 });
+step("imported project: " + (await page.textContent("h1")));
+await page.waitForSelector("[data-testid=clip-card]", { timeout: 300_000 });
+step(`import clips: ${await page.locator("[data-testid=clip-card]").count()}`);
+await page.screenshot({ path: `${OUT}/17-imported.png`, fullPage: false });
+fileServer.close();
+
 // Another user must not see this project.
 const projectUrl = (await page.goto(`${BASE}/dashboard`), await page.locator("a[href^='/projects/']").first().getAttribute("href"));
 const other = await browser.newPage();

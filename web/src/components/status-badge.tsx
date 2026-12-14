@@ -3,6 +3,7 @@ import { AlertCircle, CheckCircle2, Clock, Loader2 } from "lucide-react";
 const LABELS: Record<string, [string, string, typeof Clock]> = {
   uploading: ["Uploading", "bg-paper text-ink-soft ring-line", Loader2],
   queued: ["Waiting", "bg-paper text-ink-soft ring-line", Clock],
+  importing: ["Copying video", "bg-paper text-ink-soft ring-line", Loader2],
   transcribing: ["Transcribing", "bg-warn/10 text-warn ring-warn/20", Loader2],
   picking: ["Finding clips", "bg-violet-soft text-violet ring-violet/20", Loader2],
   ready: ["Ready", "bg-ok/10 text-ok ring-ok/20", CheckCircle2],

@@ -22,8 +22,10 @@ const duration = (s: number | null) => {
 
 const inDays = (n: number) => new Date(Date.now() + n * 864e5);
 
-export default async function Dashboard() {
-  const user = await requireUser();
+export default async function Dashboard({ searchParams }: { searchParams: Promise<{ import?: string }> }) {
+  const params = await searchParams;
+  const importUrl = typeof params.import === "string" ? params.import.slice(0, 2000) : "";
+  const user = await requireUser(importUrl ? `/dashboard?import=${encodeURIComponent(importUrl)}` : undefined);
   const [rows, balance, profile, [upcoming], [attention]] = await Promise.all([
     db
       .select({
@@ -76,7 +78,7 @@ export default async function Dashboard() {
         </div>
 
         <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-[1fr_1.2fr] [&>*]:min-w-0">
-          <NewProject defaultLanguage={profile?.defaultLanguage ?? "en"} open={uploadsOpen} />
+          <NewProject defaultLanguage={profile?.defaultLanguage ?? "en"} open={uploadsOpen} importUrl={importUrl} />
           <section id="projects" aria-labelledby="projects-title">
             <h2 id="projects-title" className="eyebrow mb-3">Your projects</h2>
             {rows.length === 0 ? (

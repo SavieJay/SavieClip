@@ -28,7 +28,7 @@ async function call(url: string, method: string, body?: unknown) {
 const isSearching = (detail: string | null) => Boolean(detail?.startsWith("Searching") || detail?.startsWith("Finding more moments"));
 
 function isBusy(v: View) {
-  if (["uploading", "queued", "transcribing", "picking"].includes(v.project.status)) return true;
+  if (["uploading", "queued", "importing", "transcribing", "picking"].includes(v.project.status)) return true;
   if (isSearching(v.project.statusDetail)) return true;
   return v.clips.some(
     (c) => c.previewStatus === "pending" || c.previewStatus === "rendering" || c.exports.some((e) => e.status === "queued" || e.status === "rendering"),
@@ -70,7 +70,7 @@ export function ProjectView({ initial }: { initial: View }) {
 
   const { project } = view;
   const shown = chapter === null ? view.clips : view.clips.filter((c) => c.chapterIdx === chapter);
-  const processing = ["uploading", "queued", "transcribing", "picking"].includes(project.status);
+  const processing = ["uploading", "queued", "importing", "transcribing", "picking"].includes(project.status);
 
   return (
     <div>
@@ -94,7 +94,7 @@ export function ProjectView({ initial }: { initial: View }) {
         </p>
       )}
 
-      {processing && <Processing detail={project.statusDetail} status={project.status} />}
+      {processing && <Processing detail={project.statusDetail} status={project.status} imported={project.imported} />}
 
       {project.status === "failed" && (
         <div className="card mt-8 p-6">
@@ -193,13 +193,14 @@ export function ProjectView({ initial }: { initial: View }) {
   );
 }
 
-function Processing({ detail, status }: { detail: string | null; status: string }) {
+function Processing({ detail, status, imported }: { detail: string | null; status: string; imported: boolean }) {
   const steps = [
-    ["queued", "Uploaded"],
+    imported ? ["importing", "Copying video"] : ["queued", "Uploaded"],
     ["transcribing", "Transcribing"],
     ["picking", "Finding moments"],
   ] as const;
-  const current = steps.findIndex(([s]) => s === status);
+  // An import waiting in the queue hasn't started copying yet: show the first step as current.
+  const current = Math.max(0, steps.findIndex(([s]) => s === (imported && status === "queued" ? "importing" : status)));
   return (
     <div className="card mt-8 p-6">
       <ol className="flex flex-wrap gap-6 text-sm">

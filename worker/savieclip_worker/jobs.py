@@ -10,7 +10,7 @@ from typing import Any, Callable
 
 import psycopg
 
-from . import db, storage
+from . import db, importer, storage
 from .chapters import Chapter, chapter_index
 from .config import settings
 from .errors import UserFacingError
@@ -108,6 +108,30 @@ def _insert_clips(
 # ---------------------------------------------------------------------------
 
 
+def _import(conn: psycopg.Connection, ctx: Context, project: dict, workdir: Path) -> Path:
+    """Copies a linked video into storage. source_size is set once it's stored, so a retry doesn't fetch it again."""
+    pid = str(project["id"])
+    name = importer.source_name(project["source_url"])
+    _set_project(conn, pid, status="importing", status_detail=f"Copying your video from {name}", error=None)
+    last = [0.0]
+
+    def progress(done: int, total: int | None) -> None:
+        now = time.monotonic()
+        if now - last[0] < 2:
+            return
+        last[0] = now
+        size = f"{done / 1024**2:.0f} MB"
+        detail = f"Copying from {name}: {done * 100 // total}% of {total / 1024**2:.0f} MB" if total else f"Copying from {name}: {size}"
+        _set_project(conn, pid, status_detail=detail)
+        if total:
+            ctx.progress(0.05 * done / total)
+
+    path = importer.fetch(project["source_url"], workdir / ("source" + Path(project["source_key"]).suffix), progress)
+    storage.put(path, project["source_key"])
+    _set_project(conn, pid, source_size=path.stat().st_size)
+    return path
+
+
 def process_project(ctx: Context, payload: dict[str, Any]) -> None:
     """Probe → transcribe → build sentences → pick clips → queue previews."""
     conn = ctx.conn
@@ -116,8 +140,13 @@ def process_project(ctx: Context, payload: dict[str, Any]) -> None:
 
     with tempfile.TemporaryDirectory(prefix="savieclip-") as tmp:
         workdir = Path(tmp)
+        if project.get("source_url") and not project["source_size"]:
+            source = _import(conn, ctx, project, workdir)
+        else:
+            source = None
         _set_project(conn, pid, status="transcribing", status_detail="Reading your video", error=None)
-        source = storage.fetch(project["source_key"], workdir)
+        if source is None:
+            source = storage.fetch(project["source_key"], workdir)
         info = probe(source)
         if info.duration > settings.max_source_seconds:
             hours = settings.max_source_seconds / 3600

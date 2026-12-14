@@ -15,7 +15,7 @@ SavieClip has its own name, brand, design and copy. It matches LyrClip's **featu
 | F5 | Brand kit | Logo, colours, fonts, intro/outro cards, watermark position |
 | F6 | Content calendar + scheduled publishing | Exact-minute publishing, timezone-aware |
 | F7 | Publish to YouTube (Shorts), TikTok, Instagram (Reels), Facebook, X | Official APIs only |
-| F8 | Chrome extension | Clip and schedule from a YouTube watch page |
+| F8 | Chrome extension | Send a Google Drive, Dropbox or direct video link to SavieClip in one click. On YouTube pages, explain the YouTube Studio download instead (YouTube's terms don't allow apps to download videos, even the owner's) |
 | F9 | Many languages, including Yoruba, Igbo, Hausa, Pidgin, English | Captions and AI picks in each |
 | F10 | Free tier + paid tiers + trial | See D2 for pricing approach |
 
@@ -92,7 +92,7 @@ Stages 1 to 4 are built; see the status table in the main README. Decided in sta
 3. **Billing**: free tier, Paystack + Stripe, credits that refund on failure, one-click cancel.
 4. **Publishing**: connect accounts, calendar, scheduled posts, health panel, retries, send-to-phone.
 5. **Long-form and church tools**: chapters, context check, scripture cards, approval queue, custom vocabulary.
-6. **Chrome extension** and YouTube/Drive import.
+6. **Chrome extension** and import from Google Drive, Dropbox or a video link. No YouTube download (YouTube's terms); YouTube links get the Studio download steps.
 7. **Teams**: workspaces, roles, multiple brand kits.
 
 ## 5. What the owner needs to set up (later, with the cloud environment)

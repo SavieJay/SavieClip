@@ -5,8 +5,9 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { authClient } from "@/lib/auth-client";
+import { withNext } from "@/lib/next-path";
 
-export function AuthForm({ mode }: { mode: "login" | "signup" }) {
+export function AuthForm({ mode, next = "/dashboard" }: { mode: "login" | "signup"; next?: string }) {
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -28,7 +29,7 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
       setError(res.error.message ?? "That didn't work. Please try again.");
       return;
     }
-    router.push("/dashboard");
+    router.push(next);
     router.refresh();
   }
 
@@ -83,9 +84,9 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
       </button>
       <p className="text-center text-sm text-ink-soft">
         {mode === "signup" ? (
-          <>Already have an account? <Link href="/login" className="font-semibold text-brand hover:underline">Log in</Link></>
+          <>Already have an account? <Link href={withNext("/login", next)} className="font-semibold text-brand hover:underline">Log in</Link></>
         ) : (
-          <>New here? <Link href="/signup" className="font-semibold text-brand hover:underline">Create an account</Link></>
+          <>New here? <Link href={withNext("/signup", next)} className="font-semibold text-brand hover:underline">Create an account</Link></>
         )}
       </p>
     </form>

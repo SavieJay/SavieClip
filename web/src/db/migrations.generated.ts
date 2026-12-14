@@ -114,5 +114,13 @@ export const migrations: MigrationMeta[] = [
     "bps": true,
     "folderMillis": 1797270801630,
     "hash": "5b9fbcbaf52fcc5cd49020cf7d24ad01f5fdef862a0e1dea5fe8bf3f4922993a"
+  },
+  {
+    "sql": [
+      "ALTER TABLE \"projects\" ADD COLUMN \"source_url\" text;"
+    ],
+    "bps": true,
+    "folderMillis": 1797272150239,
+    "hash": "f15e766625450b3332aee6df1d8db44686a2bd7ddeb46e3af160db9601de0a6f"
   }
 ];

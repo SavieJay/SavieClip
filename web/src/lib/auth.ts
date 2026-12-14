@@ -8,6 +8,7 @@ import { db } from "@/db";
 import * as schema from "@/db/schema";
 import { env } from "./env";
 import { currencyFromHeaders } from "./currency";
+import { withNext } from "./next-path";
 
 export const auth = betterAuth({
   secret: env.BETTER_AUTH_SECRET,
@@ -49,9 +50,9 @@ export async function getUser(): Promise<SessionUser | null> {
   return { id, name, email };
 }
 
-/** For pages: sends signed-out visitors to the login page. */
-export async function requireUser(): Promise<SessionUser> {
+/** For pages: sends signed-out visitors to the login page, and back to `next` afterwards. */
+export async function requireUser(next?: string): Promise<SessionUser> {
   const user = await getUser();
-  if (!user) redirect("/login");
+  if (!user) redirect(withNext("/login", next));
   return user;
 }

@@ -1,0 +1,17 @@
+:root { --brand: #f2542d; --ink: #1c1a24; --soft: #5d5a68; --line: #e7e3dc; --paper: #faf8f4; }
+* { box-sizing: border-box; }
+body { margin: 0; width: 320px; font: 14px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--ink); background: #fff; }
+header { display: flex; gap: 8px; align-items: center; padding: 12px 16px; border-bottom: 1px solid var(--line); font-size: 15px; }
+main { padding: 16px; }
+footer { padding: 8px 16px 12px; font-size: 12px; }
+h1 { font-size: 15px; margin: 0 0 6px; }
+p { margin: 0 0 10px; }
+ol { margin: 0 0 12px; padding-left: 20px; }
+.muted { color: var(--soft); }
+.btn { display: block; width: 100%; min-height: 44px; padding: 10px 14px; border: 0; border-radius: 12px; font: inherit; font-weight: 600; text-align: center; text-decoration: none; cursor: pointer; }
+.btn-primary { background: var(--brand); color: #fff; }
+.btn-primary:hover { filter: brightness(0.95); }
+.btn-secondary { background: var(--paper); color: var(--ink); border: 1px solid var(--line); }
+.btn + .btn { margin-top: 8px; }
+a { color: var(--brand); }
+:focus-visible { outline: 3px solid color-mix(in srgb, var(--brand) 45%, transparent); outline-offset: 2px; }

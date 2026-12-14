@@ -5,7 +5,7 @@ Turn long videos (sermons, podcasts, livestreams, lectures) into short vertical 
 - [`docs/research.md`](docs/research.md): what LyrClip offers and what users of AI clipping tools complain about, with sources.
 - [`docs/product-spec.md`](docs/product-spec.md): the full feature list, how SavieClip fixes each complaint, and the build order.
 
-## What's built (stages 1 to 4: the core loop, the editor, billing and publishing)
+## What's built (stages 1 to 6: the core loop, the editor, billing, publishing, church tools and imports)
 
 Sign up → upload → transcribe → AI picks clips with reasons → preview → trim → export with karaoke captions → download.
 
@@ -45,7 +45,10 @@ Sign up → upload → transcribe → AI picks clips with reasons → preview �
 | Account health: sign-ins renewed before they run out, warnings before a post would fail, "Check now" | ✅ |
 | Notifications in the app for posted, failed and expiring | ✅ (email and WhatsApp alerts need a provider) |
 | Send to my phone: QR code opens the video and caption on a phone, no sign-in; share straight to WhatsApp Status | ✅ |
-| Chrome extension, YouTube import | ⏳ stage 6 |
+| Import from a Google Drive, Dropbox or direct video link: the server copies it, so nobody spends their own data re-uploading | ✅ |
+| Chrome extension: one click on a Drive or Dropbox video (or right-click a link) opens SavieClip with the link filled in | ✅ load unpacked from `extension/`; not yet on the Chrome Web Store |
+| YouTube import | ❌ on purpose: YouTube's terms don't allow apps to download videos, even from your own channel. On a YouTube link the app and extension show how to download it from YouTube Studio instead |
+| Teams (several people on one account) | ⏳ stage 7 |
 
 ## Deploying
 
@@ -122,6 +125,10 @@ Then open http://localhost:3000.
 createdb savieclip_test && (cd worker && .venv/bin/pytest)
 ```
 
+```bash
+node --test extension/classify.test.mjs
+```
+
 The worker tests include a full pipeline run (generated video → transcript → clips → previews → 1080p export → refund) against Postgres and ffmpeg.
 
 With the app running, the browser smoke test signs up, uploads, trims, searches, exports and downloads:
@@ -130,7 +137,7 @@ With the app running, the browser smoke test signs up, uploads, trims, searches,
 node scripts/e2e-smoke.mjs path/to/test-video.mp4
 ```
 
-It also upgrades, renews, cancels, resumes and buys minutes, and connects test channels, posts, schedules, fixes a refused post, handles revoked access and opens the send-to-phone page. Run the app with `BILLING_FAKE=true` and `SOCIAL_FAKE=true` (simulated payments and a "Test channel" platform). A production build refuses both unless `ALLOW_TEST_MODES_IN_PRODUCTION=yes-for-local-testing` is set, which is only for testing a production build on your own machine.
+It also upgrades, renews, cancels, resumes and buys minutes, and connects test channels, posts, schedules, fixes a refused post, handles revoked access and opens the send-to-phone page, then checks chapters on a 17-minute service, scripture cards, the approval round trip, and importing from a link. Run the app and worker with `BILLING_FAKE=true`, `SOCIAL_FAKE=true` and `IMPORT_ALLOW_PRIVATE_HOSTS=1` (simulated payments, a "Test channel" platform, and imports from the test's own local file server). A production build refuses all three unless `ALLOW_TEST_MODES_IN_PRODUCTION=yes-for-local-testing` is set, which is only for testing a production build on your own machine.
 
 The web tests include the billing rules against the test database: every payment grants its minutes exactly once, however often a provider repeats a webhook.
 

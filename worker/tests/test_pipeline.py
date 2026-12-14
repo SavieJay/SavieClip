@@ -246,3 +246,51 @@ def test_framing_brand_kit_and_stale_previews(env, monkeypatch):
     export = conn.execute("select status, framing, error from exports where id = %s", (eid,)).fetchone()
     assert export["status"] == "done", export["error"]
     assert export["framing"] == "fit"
+
+
+def test_import_from_link(env, tmp_path, monkeypatch):
+    """A project made from a link: the worker downloads it, stores it, then carries on as for an upload."""
+    import functools
+    import threading
+    from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+
+    from savieclip_worker import db, main
+
+    monkeypatch.setenv("IMPORT_ALLOW_PRIVATE_HOSTS", "1")
+    for var in ("HTTP_PROXY", "HTTPS_PROXY", "http_proxy", "https_proxy", "ALL_PROXY", "all_proxy"):
+        monkeypatch.delenv(var, raising=False)
+    make_video(tmp_path / "service.mp4", seconds=60)
+    handler = functools.partial(SimpleHTTPRequestHandler, directory=str(tmp_path))
+    handler.log_message = lambda *a: None
+    httpd = ThreadingHTTPServer(("127.0.0.1", 0), handler)
+    threading.Thread(target=httpd.serve_forever, daemon=True).start()
+    base = f"http://127.0.0.1:{httpd.server_address[1]}"
+
+    conn = db.connect()
+    user_id = "u_" + uuid.uuid4().hex[:8]
+    conn.execute("insert into users (id, name, email) values (%s, 'Test', %s)", (user_id, f"{user_id}@example.com"))
+    conn.execute("insert into profiles (user_id) values (%s)", (user_id,))
+    try:
+        ids = {}
+        for name, path in (("ok", "/service.mp4"), ("missing", "/nothing.mp4")):
+            key = f"users/{user_id}/projects/{name}/source.mp4"
+            ids[name] = conn.execute(
+                """insert into projects (user_id, title, status, source_key, source_filename, source_size, source_url)
+                   values (%s, %s, 'queued', %s, 'service.mp4', 0, %s) returning id""",
+                (user_id, name, key, base + path),
+            ).fetchone()["id"]
+            db.enqueue(conn, "process_project", {"projectId": str(ids[name])})
+        while main.run_one(conn):
+            pass
+    finally:
+        httpd.shutdown()
+
+    ok = conn.execute("select * from projects where id = %s", (ids["ok"],)).fetchone()
+    assert ok["status"] == "ready", ok["error"]
+    assert ok["source_size"] == (tmp_path / "service.mp4").stat().st_size
+    assert (env / ok["source_key"]).read_bytes() == (tmp_path / "service.mp4").read_bytes()
+    assert 59 < ok["duration_sec"] < 61
+
+    missing = conn.execute("select * from projects where id = %s", (ids["missing"],)).fetchone()
+    assert missing["status"] == "failed"
+    assert "anyone with the link" in missing["error"]

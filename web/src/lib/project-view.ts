@@ -118,6 +118,7 @@ export async function loadProjectView(userId: string, projectId: string) {
       title: project.title,
       status: project.status,
       statusDetail: project.statusDetail,
+      imported: Boolean(project.sourceUrl),
       error: project.error,
       language: project.language,
       contentType: project.contentType,

@@ -119,6 +119,7 @@ export const profiles = pgTable("profiles", {
 export type ProjectStatus =
   | "uploading"
   | "queued"
+  | "importing"
   | "transcribing"
   | "picking"
   | "ready"
@@ -141,6 +142,8 @@ export const projects = pgTable(
     sourceKey: text("source_key").notNull(),
     sourceFilename: text("source_filename").notNull(),
     sourceSize: bigint("source_size", { mode: "number" }).notNull(),
+    /** Set when the video is imported from a link (Google Drive, Dropbox, a file URL) instead of uploaded. */
+    sourceUrl: text("source_url"),
     uploadId: text("upload_id"),
     durationSec: doublePrecision("duration_sec"),
     width: integer("width"),
