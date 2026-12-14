@@ -1,5 +1,6 @@
 "use client";
 
+import { AlertTriangle, CheckCircle2, Clock, Loader2, XCircle } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useSyncExternalStore } from "react";
@@ -57,23 +58,23 @@ export function CalendarView({ posts, focus }: { posts: CalendarPost[]; focus: s
     <div className="mt-8 space-y-10">
       {failed.length > 0 && (
         <section>
-          <h2 className="font-display text-lg font-extrabold text-red-700">Needs attention</h2>
+          <h2 className="flex items-center gap-2 font-display text-xl font-extrabold text-bad"><AlertTriangle className="size-5" aria-hidden /> Needs attention</h2>
           <div className="mt-3 space-y-3">{failed.map((p) => <PostCard key={p.id} post={p} focus={p.id === focus} />)}</div>
         </section>
       )}
       <section>
-        <h2 className="font-display text-lg font-extrabold">Coming up</h2>
+        <h2 className="font-display text-xl font-extrabold">Coming up</h2>
         {upcoming.length === 0 && <p className="mt-2 text-sm text-ink-soft">Nothing scheduled.</p>}
         {[...days].map(([day, list]) => (
-          <div key={day} className="mt-4">
-            <h3 className="text-sm font-semibold text-ink-soft">{day}</h3>
+          <div key={day} className="mt-5">
+            <h3 className="eyebrow">{day}</h3>
             <div className="mt-2 space-y-3">{list.map((p) => <PostCard key={p.id} post={p} focus={p.id === focus} />)}</div>
           </div>
         ))}
       </section>
       {done.length > 0 && (
         <section>
-          <h2 className="font-display text-lg font-extrabold">Posted (last 30 days)</h2>
+          <h2 className="font-display text-xl font-extrabold">Posted <span className="font-body text-base font-medium text-ink-soft">last 30 days</span></h2>
           <div className="mt-3 space-y-3">{done.map((p) => <PostCard key={p.id} post={p} focus={p.id === focus} />)}</div>
         </section>
       )}
@@ -114,23 +115,23 @@ function PostCard({ post, focus }: { post: CalendarPost; focus: boolean }) {
 
   const label = PLATFORMS[post.account.platform].label;
   return (
-    <article id={`post-${post.id}`} data-export={post.exportId} className={`card p-4 ${focus ? "ring-2 ring-brand" : ""}`}>
+    <article id={`post-${post.id}`} data-export={post.exportId} className={`card p-4 sm:p-5 ${focus ? "ring-2 ring-brand" : ""}`}>
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0">
           <p className="text-sm">
-            <span className="font-semibold">{post.status === "published" && post.publishedAt ? dateTime(post.publishedAt) : time(post.scheduledAt)}</span>
+            <span className="font-display text-base font-bold">{post.status === "published" && post.publishedAt ? dateTime(post.publishedAt) : time(post.scheduledAt)}</span>
             <span className="text-ink-soft"> · {post.account.name} · {label}</span>
           </p>
-          <Link href={`/projects/${post.projectId}`} className="text-sm text-ink-soft hover:text-ink">{post.clipTitle} ({post.aspect})</Link>
+          <Link href={`/projects/${post.projectId}`} className="-my-2 inline-flex min-h-10 items-center text-sm text-ink-soft underline-offset-2 hover:text-ink hover:underline">{post.clipTitle} ({post.aspect})</Link>
         </div>
         <StatusPill post={post} />
       </div>
 
       {mode === "edit" ? (
         <div className="mt-3 space-y-3">
-          <input type="datetime-local" className="field w-auto" value={at} onChange={(e) => setAt(e.target.value)} aria-label="New time" />
+          <input type="datetime-local" className="field sm:w-auto" value={at} onChange={(e) => setAt(e.target.value)} aria-label="New time" />
           <textarea className="field min-h-24" value={caption} onChange={(e) => setCaption(e.target.value)} aria-label="Caption" />
-          <p className={`text-xs ${problems.length ? "text-red-700" : "text-ink-soft"}`}>
+          <p className={`text-sm ${problems.length ? "text-bad" : "text-ink-soft"}`}>
             {problems[0] ?? `${caption.length}/${PLATFORMS[post.account.platform].captionLimit}`}
           </p>
           <div className="flex gap-2">
@@ -147,25 +148,25 @@ function PostCard({ post, focus }: { post: CalendarPost; focus: boolean }) {
           </div>
         </div>
       ) : (
-        <p className="mt-2 line-clamp-3 whitespace-pre-line text-sm">{post.caption}</p>
+        <p className="mt-3 line-clamp-3 whitespace-pre-line rounded-2xl bg-paper px-3.5 py-2.5 text-sm">{post.caption}</p>
       )}
 
       {post.status === "failed" && post.error && (
-        <p className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800 ring-1 ring-red-200">
+        <p role="alert" className="mt-3 rounded-2xl bg-bad/10 px-3.5 py-2.5 text-sm text-bad ring-1 ring-bad/20">
           {post.error} {post.errorKind && ADVICE[post.errorKind]}
         </p>
       )}
       {post.status === "published" && post.error && <p className="mt-2 text-sm text-ink-soft">{post.error}</p>}
       {post.status === "scheduled" && post.errorKind === "temporary" && post.error && (
-        <p className="mt-2 text-xs text-warn">Trying again shortly: {post.error}</p>
+        <p className="mt-2 text-sm text-warn">Trying again shortly: {post.error}</p>
       )}
       {post.status === "scheduled" && post.account.status !== "ok" && (
-        <p className="mt-2 text-xs text-warn">
+        <p className="mt-2 text-sm text-warn">
           {post.account.name} {post.account.status === "expiring" ? "needs reconnecting soon" : "needs reconnecting"}.{" "}
           <Link href="/accounts" className="font-semibold underline">Accounts</Link>
         </p>
       )}
-      {error && <p className="mt-2 text-sm text-red-700">{error}</p>}
+      {error && <p role="alert" className="mt-2 text-sm text-bad">{error}</p>}
 
       {mode === "phone" && (
         <div className="mt-3 border-t border-line pt-3">
@@ -174,7 +175,7 @@ function PostCard({ post, focus }: { post: CalendarPost; focus: boolean }) {
       )}
 
       {mode !== "edit" && (
-        <div className="mt-3 flex flex-wrap gap-2">
+        <div className="mt-4 flex flex-wrap gap-2">
           {post.status === "failed" && post.account.status !== "needs_reconnect" && (
             <button type="button" className="btn-primary btn-sm" disabled={busy} onClick={() => send("PATCH", {})}>Retry now</button>
           )}
@@ -189,7 +190,7 @@ function PostCard({ post, focus }: { post: CalendarPost; focus: boolean }) {
             {mode === "phone" ? "Hide" : "Send to phone"}
           </button>
           {editable && (
-            <button type="button" className="btn-sm text-ink-soft hover:text-red-700" disabled={busy} onClick={() => confirm("Cancel this post?") && send("DELETE")}>
+            <button type="button" className="btn btn-sm text-ink-soft hover:text-bad" disabled={busy} onClick={() => confirm("Cancel this post?") && send("DELETE")}>
               Cancel post
             </button>
           )}
@@ -200,12 +201,17 @@ function PostCard({ post, focus }: { post: CalendarPost; focus: boolean }) {
 }
 
 function StatusPill({ post }: { post: CalendarPost }) {
-  const styles: Record<string, [string, string]> = {
-    scheduled: ["Scheduled", "bg-paper text-ink-soft ring-line"],
-    publishing: ["Posting…", "bg-amber-50 text-warn ring-amber-200"],
-    published: ["Posted", "bg-emerald-50 text-ok ring-emerald-200"],
-    failed: ["Didn't post", "bg-red-50 text-red-700 ring-red-200"],
+  const styles: Record<string, [string, string, typeof Clock]> = {
+    scheduled: ["Scheduled", "bg-paper text-ink-soft ring-line", Clock],
+    publishing: ["Posting…", "bg-warn/10 text-warn ring-warn/20", Loader2],
+    published: ["Posted", "bg-ok/10 text-ok ring-ok/20", CheckCircle2],
+    failed: ["Didn't post", "bg-bad/10 text-bad ring-bad/20", XCircle],
   };
-  const [text, cls] = styles[post.status] ?? [post.status, ""];
-  return <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ring-1 ${cls}`}>{text}</span>;
+  const [text, cls, Icon] = styles[post.status] ?? [post.status, "", Clock];
+  return (
+    <span className={`chip ring-1 ${cls}`}>
+      <Icon className={`size-3.5 ${post.status === "publishing" ? "animate-spin motion-reduce:animate-none" : ""}`} aria-hidden />
+      {text}
+    </span>
+  );
 }

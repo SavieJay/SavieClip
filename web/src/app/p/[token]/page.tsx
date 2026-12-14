@@ -44,8 +44,8 @@ export default async function PhonePage({ params }: PageProps<"/p/[token]">) {
   return (
     <main className="mx-auto w-full max-w-md px-4 py-6">
       <Logo />
-      <h1 className="mt-5 font-display text-xl font-extrabold">{row.title}</h1>
-      <video src={videoUrl} controls playsInline preload="metadata" className="mt-4 max-h-[60vh] w-full rounded-xl bg-ink" />
+      <h1 className="mt-5 font-display text-2xl font-extrabold leading-tight">{row.title}</h1>
+      <video src={videoUrl} controls playsInline preload="metadata" className="mt-4 max-h-[60dvh] w-full rounded-3xl bg-stage shadow-card" />
       <PhoneShare videoUrl={videoUrl} downloadUrl={downloadUrl} fileName={fileName} caption={post?.caption ?? row.title} />
     </main>
   );

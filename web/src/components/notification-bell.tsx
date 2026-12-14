@@ -1,4 +1,5 @@
 import { and, eq, isNull, sql } from "drizzle-orm";
+import { Bell } from "lucide-react";
 import Link from "next/link";
 import { db } from "@/db";
 import { notifications } from "@/db/schema";
@@ -14,15 +15,12 @@ export async function NotificationBell() {
   return (
     <Link
       href="/notifications"
-      className="relative grid h-9 w-9 place-items-center rounded-full text-ink-soft ring-1 ring-line hover:text-ink"
+      className="relative grid size-11 place-items-center rounded-full text-ink-soft ring-1 ring-line transition-colors duration-200 hover:bg-paper hover:text-ink"
       aria-label={n ? `${n} unread notifications` : "Notifications"}
     >
-      <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
-        <path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />
-        <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
-      </svg>
+      <Bell className="size-[18px]" strokeWidth={1.75} aria-hidden />
       {n > 0 && (
-        <span className="absolute -right-1 -top-1 grid h-5 min-w-5 place-items-center rounded-full bg-brand px-1 text-[10px] font-bold text-white">
+        <span className="absolute -right-1 -top-1 grid h-5 min-w-5 place-items-center rounded-full bg-brand px-1 text-[11px] font-bold text-white">
           {n > 9 ? "9+" : n}
         </span>
       )}

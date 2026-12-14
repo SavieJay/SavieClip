@@ -47,9 +47,9 @@ export function PhoneShare({ videoUrl, downloadUrl, fileName, caption }: { video
         <a href={downloadUrl} className={`${canShareFiles ? "btn-ghost" : "btn-primary"} w-full text-center`}>Save video</a>
       </div>
       {state && <p className="text-center text-sm text-ink-soft">{state}</p>}
-      <div className="card p-4">
+      <div className="card p-5">
         <div className="flex items-center justify-between gap-2">
-          <h2 className="text-sm font-semibold">Caption</h2>
+          <h2 className="font-display text-base font-bold">Caption</h2>
           <button
             type="button"
             className="btn-ghost btn-sm"
@@ -61,9 +61,9 @@ export function PhoneShare({ videoUrl, downloadUrl, fileName, caption }: { video
             {copied ? "Copied" : "Copy"}
           </button>
         </div>
-        <p className="mt-2 whitespace-pre-line text-sm">{caption}</p>
+        <p className="mt-2 whitespace-pre-line text-base leading-relaxed">{caption}</p>
       </div>
-      <a className="block text-center text-sm font-semibold text-brand" href={`https://wa.me/?text=${encodeURIComponent(caption)}`}>
+      <a className="flex min-h-11 items-center justify-center text-sm font-semibold text-brand hover:underline" href={`https://wa.me/?text=${encodeURIComponent(caption)}`}>
         Send the caption on WhatsApp
       </a>
     </div>

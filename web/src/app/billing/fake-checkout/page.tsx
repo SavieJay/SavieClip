@@ -29,9 +29,9 @@ export default async function FakeCheckoutPage({ searchParams }: PageProps<"/bil
   return (
     <main className="mx-auto w-full max-w-md flex-1 px-5 py-16">
       <div className="card p-6">
-        <p className="text-xs font-semibold uppercase tracking-wide text-warn">Test payment: no real money</p>
-        <h1 className="mt-3 text-xl font-semibold">{what}</h1>
-        <p className="mt-1 text-3xl font-extrabold">{formatMoney(payment.amount / 100, payment.currency)}</p>
+        <p className="chip bg-warn/10 text-warn">Test payment: no real money</p>
+        <h1 className="mt-4 font-display text-xl font-bold">{what}</h1>
+        <p className="mt-1 font-display text-4xl font-extrabold tracking-tight">{formatMoney(payment.amount / 100, payment.currency)}</p>
         <FakeCheckout reference={payment.reference} />
       </div>
     </main>

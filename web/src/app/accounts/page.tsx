@@ -1,9 +1,11 @@
 import { and, asc, eq, sql } from "drizzle-orm";
 import type { Metadata } from "next";
+import { AlertTriangle, CheckCircle2, ChevronRight, Link2, Plus } from "lucide-react";
 import { db } from "@/db";
 import { posts, socialAccounts, type Platform } from "@/db/schema";
 import { AccountActions } from "@/components/account-actions";
 import { AppHeader } from "@/components/app-header";
+import { EmptyState, PageHeader } from "@/components/page-header";
 import { requireUser } from "@/lib/auth";
 import { creditBalance } from "@/lib/credits";
 import { availableProviders, PROVIDER_LABEL, type ConnectProvider } from "@/lib/social/oauth";
@@ -47,37 +49,41 @@ export default async function Accounts({ searchParams }: PageProps<"/accounts">)
     <>
       <AppHeader minutesLeft={Math.floor(balance / 60)} />
       <main className="mx-auto w-full max-w-3xl flex-1 px-5 py-10">
-        <h1 className="font-display text-3xl font-extrabold tracking-tight">Accounts</h1>
-        <p className="mt-2 text-ink-soft">
-          Connect the places you post. We check each connection every few hours and tell you before a sign-in runs out, not after a
-          post fails.
-        </p>
+        <PageHeader
+          title="Accounts"
+          intro="Connect the places you post. We check each connection every few hours and tell you before a sign-in runs out, not after a post fails."
+        />
 
         {connected > 0 && (
-          <p role="status" className="mt-4 rounded-xl bg-emerald-50 px-4 py-3 text-sm text-ok ring-1 ring-emerald-200">
+          <p role="status" className="mt-4 rounded-2xl bg-ok/10 px-4 py-3 text-sm text-ok ring-1 ring-ok/20">
             Connected {connected} account{connected === 1 ? "" : "s"}.
           </p>
         )}
-        {error && <p role="alert" className="mt-4 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-800 ring-1 ring-red-200">{error}</p>}
+        {error && <p role="alert" className="mt-4 rounded-2xl bg-bad/10 px-4 py-3 text-sm text-bad ring-1 ring-bad/20">{error}</p>}
         {attention.length > 0 && (
-          <p className="mt-4 rounded-xl bg-amber-50 px-4 py-3 text-sm text-warn ring-1 ring-amber-200">
+          <p className="mt-4 flex items-center gap-2 rounded-2xl bg-warn/10 px-4 py-3 text-sm text-warn ring-1 ring-warn/20">
+            <AlertTriangle className="size-4 shrink-0" aria-hidden />
             {attention.length} account{attention.length === 1 ? " needs" : "s need"} attention. Reconnecting takes a few seconds.
           </p>
         )}
 
         <section className="mt-8 space-y-3">
-          {accounts.length === 0 && <p className="card p-4 text-sm text-ink-soft">Nothing connected yet.</p>}
+          {accounts.length === 0 && (
+            <EmptyState icon={<Link2 className="size-6" />} title="Nothing connected yet">
+              Connect an account below and you can post clips straight from SavieClip.
+            </EmptyState>
+          )}
           {accounts.map((a) => {
             const provider = PROVIDER_OF[a.platform];
             const n = pending.get(a.id) ?? 0;
             return (
-              <article key={a.id} className="card p-4 flex flex-col gap-3 sm:flex-row sm:items-center">
-                <div className="flex flex-1 items-center gap-3">
+              <article key={a.id} className={`card flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:p-5 ${a.status === "ok" ? "" : "ring-1 ring-warn/30"}`}>
+                <div className="flex min-w-0 flex-1 items-start gap-3.5">
                   {a.avatarUrl ? (
                     // eslint-disable-next-line @next/next/no-img-element
-                    <img src={a.avatarUrl} alt="" className="h-10 w-10 rounded-full object-cover" />
+                    <img src={a.avatarUrl} alt="" className="size-11 shrink-0 rounded-full object-cover" />
                   ) : (
-                    <div className="grid h-10 w-10 place-items-center rounded-full bg-paper text-sm font-bold ring-1 ring-line">
+                    <div className="grid size-11 shrink-0 place-items-center rounded-full bg-ink font-display text-base font-bold text-white">
                       {PLATFORMS[a.platform].label[0]}
                     </div>
                   )}
@@ -85,14 +91,14 @@ export default async function Accounts({ searchParams }: PageProps<"/accounts">)
                     <p className="font-semibold">
                       {a.name} <span className="font-normal text-ink-soft">· {PLATFORMS[a.platform].label}</span>
                     </p>
-                    <p className="text-xs text-ink-soft">
+                    <p className="mt-0.5 text-sm text-ink-soft">
                       {n > 0 ? `${n} scheduled · ` : ""}Last checked {when(a.lastCheckedAt)}
                       {a.lastPostedAt ? ` · last post ${when(a.lastPostedAt)}` : ""}
                     </p>
                     {a.status === "ok" ? (
-                      <p className="mt-1 text-xs font-semibold text-ok">Connected</p>
+                      <p className="mt-1.5 flex items-center gap-1 text-sm font-semibold text-ok"><CheckCircle2 className="size-4" aria-hidden /> Connected</p>
                     ) : (
-                      <p className={`mt-1 text-xs ${a.status === "expiring" ? "text-warn" : "text-red-700"}`}>
+                      <p className={`mt-1.5 text-sm ${a.status === "expiring" ? "text-warn" : "text-bad"}`}>
                         <strong>{a.status === "expiring" ? "Reconnect soon." : "Needs reconnecting."}</strong> {a.statusDetail}
                       </p>
                     )}
@@ -110,23 +116,23 @@ export default async function Accounts({ searchParams }: PageProps<"/accounts">)
         </section>
 
         <section className="mt-10">
-          <h2 className="font-display text-xl font-extrabold">Connect</h2>
+          <h2 className="font-display text-2xl font-extrabold">Connect a new account</h2>
           <div className="mt-3 grid gap-3 sm:grid-cols-2">
             {[...ALL, ...(available.includes("test") ? (["test"] as ConnectProvider[]) : [])].map((p) =>
               available.includes(p) ? (
-                <a key={p} href={`/api/social/${p}/connect`} className="card p-4 flex items-center justify-between hover:ring-ink/30">
-                  <span className="font-semibold">{PROVIDER_LABEL[p]}</span>
-                  <span className="text-sm font-semibold text-brand">Connect →</span>
+                <a key={p} href={`/api/social/${p}/connect`} className="card tile flex min-h-16 items-center justify-between gap-3 p-4">
+                  <span className="flex items-center gap-3 font-semibold"><span className="grid size-9 place-items-center rounded-xl bg-brand-soft text-brand" aria-hidden><Plus className="size-4" /></span>{PROVIDER_LABEL[p]}</span>
+                  <span className="flex items-center gap-0.5 text-sm font-semibold text-brand">Connect <ChevronRight className="size-4" aria-hidden /></span>
                 </a>
               ) : (
-                <div key={p} className="card p-4 flex items-center justify-between opacity-60">
+                <div key={p} className="card flex min-h-16 items-center justify-between gap-3 bg-white/60 p-4 text-ink-soft">
                   <span className="font-semibold">{PROVIDER_LABEL[p]}</span>
-                  <span className="text-xs text-ink-soft">Not available yet</span>
+                  <span className="chip shrink-0 whitespace-nowrap bg-paper text-ink-soft">Not available yet</span>
                 </div>
               ),
             )}
           </div>
-          <p className="mt-3 text-xs text-ink-soft">
+          <p className="mt-4 text-sm leading-relaxed text-ink-soft">
             Facebook &amp; Instagram connect together: choose the Pages to share, and any Instagram professional account linked to them comes
             too. For anywhere else (WhatsApp Status included), use <strong>Send to my phone</strong> on any export.
           </p>

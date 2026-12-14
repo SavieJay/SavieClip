@@ -50,10 +50,10 @@ await page.screenshot({ path: `${OUT}/03-project.png`, fullPage: true });
 
 // Trim: add the sentence after to the first clip, and check the times change.
 const first = page.locator("[data-testid=clip-card]").first();
-const before = await first.locator("p.text-xs").first().textContent();
+const before = await first.getByTestId("clip-range").textContent();
 await first.locator("button:has-text('+ Sentence after')").click();
-await page.waitForFunction((b) => document.querySelector("[data-testid=clip-card] p.text-xs")?.textContent !== b, before, { timeout: 30_000 });
-step(`trimmed: ${before} → ${await first.locator("p.text-xs").first().textContent()}`);
+await page.waitForFunction((b) => document.querySelector("[data-testid=clip-card] [data-testid=clip-range]")?.textContent !== b, before, { timeout: 30_000 });
+step(`trimmed: ${before} → ${await first.getByTestId("clip-range").textContent()}`);
 
 // Topic search.
 await page.fill("input[placeholder^='Find a clip about']", "seed and soil");
@@ -141,7 +141,7 @@ const accountBoxes = dialog.locator("input[type=checkbox]");
 await openPost();
 await accountBoxes.nth(0).check();
 await dialog.locator("#caption").fill("Grace that holds you on the hard days. #sermon #gracechapel");
-await dialog.getByLabel("Now", { exact: true }).check();
+await dialog.locator("label").filter({ hasText: /^\s*Now\s*$/ }).click();
 await page.screenshot({ path: `${OUT}/10-schedule-dialog.png` });
 await dialog.locator("button:has-text('Post now')").click();
 await page.waitForSelector("text=/Posting to 1 account now/");
@@ -154,7 +154,7 @@ await accountBoxes.nth(1).check();
 await dialog.locator("#caption").fill("Fresh mercy every morning [fail-reject]");
 await dialog.locator("button:has-text('Schedule')").click();
 await page.waitForSelector("text=/Scheduled for/");
-step("scheduled: " + (await page.locator("[role=status]").textContent()));
+step("scheduled: " + (await page.getByTestId("toast").textContent()));
 
 await page.goto(`${BASE}/calendar`);
 await page.waitForSelector("text=Posted", { timeout: 60_000 });
@@ -167,7 +167,7 @@ const d = new Date();
 await later.locator("input[type=datetime-local]").fill(`${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`);
 await later.locator("button:has-text('Save')").click();
 await page.waitForSelector("text=Didn't post", { timeout: 60_000 });
-step("refused post: " + (await page.locator("article", { hasText: "Fresh mercy" }).locator("p.bg-red-50").textContent()));
+step("refused post: " + (await page.locator("article", { hasText: "Fresh mercy" }).locator("p[role=alert]").textContent()));
 await page.screenshot({ path: `${OUT}/12-calendar-failed.png`, fullPage: true });
 const failedCard = page.locator("article", { hasText: "Fresh mercy" });
 await failedCard.locator("button:has-text('Edit')").click();
@@ -181,12 +181,12 @@ step("after fixing caption: " + (await page.locator("article").allTextContents()
 await openPost();
 await accountBoxes.nth(2).check();
 await dialog.locator("#caption").fill("Hold on [fail-auth]");
-await dialog.getByLabel("Now", { exact: true }).check();
+await dialog.locator("label").filter({ hasText: /^\s*Now\s*$/ }).click();
 await dialog.locator("button:has-text('Post now')").click();
 await page.waitForSelector("text=/Posting to 1 account now/");
 await page.goto(`${BASE}/calendar`);
 await page.waitForSelector("text=Didn't post", { timeout: 60_000 });
-step("revoked: " + (await page.locator("article", { hasText: "Hold on" }).locator("p.bg-red-50").textContent()));
+step("revoked: " + (await page.locator("article", { hasText: "Hold on" }).locator("p[role=alert]").textContent()));
 await page.goto(`${BASE}/accounts`);
 await page.screenshot({ path: `${OUT}/13-accounts.png`, fullPage: true });
 step("accounts: " + (await page.locator("article").allTextContents()).map((t) => t.replace(/\s+/g, " ").slice(0, 110)).join(" || "));

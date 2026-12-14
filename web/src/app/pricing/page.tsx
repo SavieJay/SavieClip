@@ -1,6 +1,7 @@
 import { eq } from "drizzle-orm";
 import type { Metadata } from "next";
 import { headers } from "next/headers";
+import { HandCoins, Lock, MousePointerClick } from "lucide-react";
 import Link from "next/link";
 import { db } from "@/db";
 import { profiles } from "@/db/schema";
@@ -31,15 +32,21 @@ export default async function Pricing() {
       {user ? (
         <AppHeader minutesLeft={minutes} />
       ) : (
-        <header className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between px-5">
-          <Logo />
-          <Link href="/signup" className="btn-primary">Start free</Link>
+        <header className="sticky top-0 z-30 border-b border-line/70 bg-paper/85 backdrop-blur">
+          <div className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between px-5">
+            <Logo />
+            <nav className="flex items-center gap-2">
+              <Link href="/login" className="btn btn-sm hidden text-ink-soft hover:text-ink sm:inline-flex">Sign in</Link>
+              <Link href="/signup" className="btn-primary btn-sm">Start free</Link>
+            </nav>
+          </div>
         </header>
       )}
       <main className="mx-auto w-full max-w-6xl flex-1 px-5 py-14">
         <div className="max-w-2xl">
-          <h1 className="font-display text-4xl font-extrabold tracking-tight">Simple, honest pricing</h1>
-          <p className="mt-3 text-ink-soft">
+          <p className="eyebrow">Pricing</p>
+          <h1 className="mt-2 font-display text-4xl font-extrabold tracking-tight md:text-5xl">Simple, honest pricing</h1>
+          <p className="mt-4 text-lg leading-relaxed text-ink-soft">
             Finding and previewing clips is always free. You only use export minutes when you download a finished clip,
             and a failed export is refunded automatically. Unused minutes never disappear when you cancel.
           </p>
@@ -50,10 +57,21 @@ export default async function Pricing() {
           signedIn={!!user}
           available={{ NGN: checkoutKinds("NGN"), USD: checkoutKinds("USD") }}
         />
-        <div className="mt-12 grid gap-6 text-sm text-ink-soft md:grid-cols-3">
-          <p><strong className="text-ink">Cancel in one click</strong> on the Billing page. No emails, no waiting. Your plan runs to the end of the month you paid for.</p>
-          <p><strong className="text-ink">Naira payments</strong> through Paystack: monthly by card, or one month at a time by card, bank transfer or USSD. Dollar payments by card through Stripe.</p>
-          <p><strong className="text-ink">Your clips stay yours.</strong> Cancelling never locks your projects or downloads.</p>
+        <div className="mt-14 grid gap-4 text-sm leading-relaxed text-ink-soft md:grid-cols-3">
+          {[
+            [MousePointerClick, "Cancel in one click", "On the Billing page. No emails, no waiting. Your plan runs to the end of the month you paid for."],
+            [HandCoins, "Naira payments", "Through Paystack: monthly by card, or one month at a time by card, bank transfer or USSD. Dollar payments by card through Stripe."],
+            [Lock, "Your clips stay yours", "Cancelling never locks your projects or downloads."],
+          ].map(([Icon, title, body]) => {
+            const I = Icon as typeof Lock;
+            return (
+              <div key={title as string} className="card p-5">
+                <span className="grid size-10 place-items-center rounded-xl bg-brand-soft text-brand" aria-hidden><I className="size-5" /></span>
+                <p className="mt-3 font-display text-base font-bold text-ink">{title as string}</p>
+                <p className="mt-1">{body as string}</p>
+              </div>
+            );
+          })}
         </div>
       </main>
     </>

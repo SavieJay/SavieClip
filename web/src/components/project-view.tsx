@@ -1,5 +1,6 @@
 "use client";
 
+import { AlertTriangle, ChevronLeft, Download, FileText, PencilLine, Send, Sparkles, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
@@ -66,9 +67,11 @@ export function ProjectView({ initial }: { initial: View }) {
 
   return (
     <div>
-      <Link href="/dashboard" className="text-sm text-ink-soft hover:text-ink">← All projects</Link>
-      <div className="mt-3 flex flex-wrap items-center gap-3">
-        <h1 className="font-display text-3xl font-extrabold tracking-tight">{project.title}</h1>
+      <Link href="/dashboard" className="-ml-2 inline-flex min-h-10 items-center gap-1 rounded-full px-2 text-sm font-medium text-ink-soft hover:text-ink">
+        <ChevronLeft className="size-4" aria-hidden /> All projects
+      </Link>
+      <div className="mt-2 flex flex-wrap items-center gap-3">
+        <h1 className="font-display text-3xl font-extrabold tracking-tight md:text-4xl">{project.title}</h1>
         <StatusBadge status={project.status} />
       </div>
       {project.durationSec && (
@@ -78,7 +81,7 @@ export function ProjectView({ initial }: { initial: View }) {
       )}
 
       {view.demoTranscript && (
-        <p className="mt-5 rounded-xl bg-amber-50 px-4 py-3 text-sm text-warn ring-1 ring-amber-200">
+        <p className="mt-5 rounded-2xl bg-warn/10 px-4 py-3 text-sm text-warn ring-1 ring-warn/20">
           <strong>Demo transcript.</strong> No speech-to-text service is connected yet, so the captions and picks below
           use sample words, not what is actually said in this video.
         </p>
@@ -97,7 +100,7 @@ export function ProjectView({ initial }: { initial: View }) {
       {project.status === "ready" && (
         <>
           <TopicSearch projectId={project.id} detail={project.statusDetail} onSearch={(focus) => act(() => call(`/api/projects/${project.id}/search`, "POST", { focus }))} />
-          <div className="mt-6 grid gap-6 md:grid-cols-2 xl:grid-cols-3">
+          <div className="mt-6 grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3 [&>*]:min-w-0">
             {view.clips.map((clip) => (
               <ClipCard
                 key={clip.id}
@@ -147,7 +150,7 @@ export function ProjectView({ initial }: { initial: View }) {
       )}
 
       {toast && (
-        <div role="status" className="fixed bottom-6 left-1/2 z-50 -translate-x-1/2 rounded-full bg-ink px-5 py-3 text-sm text-white shadow-lg">
+        <div role="status" data-testid="toast" className="rise fixed bottom-[calc(5.5rem+env(safe-area-inset-bottom))] left-1/2 z-50 w-max max-w-[calc(100vw-2rem)] -translate-x-1/2 rounded-2xl bg-ink px-5 py-3 text-center text-sm text-white shadow-lift lg:bottom-6 lg:ml-32">
           {toast}
         </div>
       )}
@@ -167,13 +170,13 @@ function Processing({ detail, status }: { detail: string | null; status: string 
       <ol className="flex flex-wrap gap-6 text-sm">
         {steps.map(([s, label], i) => (
           <li key={s} className={`flex items-center gap-2 ${i <= current ? "text-ink" : "text-ink-soft/60"}`}>
-            <span className={`size-2.5 rounded-full ${i < current ? "bg-ok" : i === current ? "animate-pulse bg-brand" : "bg-line"}`} />
+            <span className={`size-2.5 rounded-full ${i < current ? "bg-ok" : i === current ? "animate-pulse bg-brand motion-reduce:animate-none" : "bg-line"}`} />
             {label}
           </li>
         ))}
       </ol>
       <p className="mt-4 text-sm text-ink-soft">{detail ?? "Working on it…"}</p>
-      <p className="mt-1 text-xs text-ink-soft">
+      <p className="mt-1 text-sm text-ink-soft">
         You can leave this page. A one-hour video usually takes a few minutes.
       </p>
     </div>
@@ -184,7 +187,10 @@ function TopicSearch({ detail, onSearch }: { projectId: string; detail: string |
   const [focus, setFocus] = useState("");
   const searching = detail?.startsWith("Searching") || detail === "Finding more moments";
   return (
-    <div className="mt-8">
+    <div className="mt-8 rounded-3xl bg-violet-soft p-4 ring-1 ring-violet/15 sm:p-5">
+      <label htmlFor="topic" className="mb-2 flex items-center gap-2 text-sm font-semibold text-violet">
+        <Sparkles className="size-4" aria-hidden /> Find a clip about anything said in this video
+      </label>
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -193,18 +199,19 @@ function TopicSearch({ detail, onSearch }: { projectId: string; detail: string |
         className="flex flex-col gap-3 sm:flex-row"
       >
         <input
-          className="field flex-1"
+          id="topic"
+          className="field flex-1 border-violet/20 focus:border-violet focus:ring-violet/15"
           placeholder='Find a clip about… e.g. "forgiveness", "the story about my father", "pricing"'
           value={focus}
           onChange={(e) => setFocus(e.target.value)}
           maxLength={200}
           disabled={searching}
         />
-        <button className="btn-ghost" disabled={searching}>
+        <button className="btn bg-violet text-white hover:bg-violet/90" disabled={searching}>
           {searching ? "Searching…" : focus.trim() ? "Find clips" : "Find more clips"}
         </button>
       </form>
-      {detail && !searching && detail.match(/^(Found|No)/) && <p className="mt-2 text-xs text-ink-soft">{detail}</p>}
+      {detail && !searching && detail.match(/^(Found|No)/) && <p role="status" className="mt-2 text-sm text-violet">{detail}</p>}
     </div>
   );
 }
@@ -245,7 +252,7 @@ function ClipCard({
 
   return (
     <article className="card flex flex-col overflow-hidden" data-testid="clip-card">
-      <div className="relative aspect-[9/16] max-h-[460px] bg-ink">
+      <div className="relative aspect-[9/16] max-h-[460px] bg-stage">
         {clip.previewUrl && clip.previewStatus === "ready" ? (
           <video src={clip.previewUrl} controls playsInline preload="metadata" className="h-full w-full object-contain" />
         ) : (
@@ -253,51 +260,57 @@ function ClipCard({
             {clip.previewStatus === "failed" ? "Preview couldn't be made." : "Making a preview…"}
           </div>
         )}
-        <span className="absolute left-3 top-3 rounded-full bg-black/60 px-2 py-0.5 text-xs text-white">{fmt(length)}</span>
+        <span className="chip absolute left-3 top-3 bg-black/60 text-white">{fmt(length)}</span>
         {clip.focus && (
-          <span className="absolute right-3 top-3 max-w-[60%] truncate rounded-full bg-glow px-2 py-0.5 text-xs font-medium text-ink">
+          <span className="chip absolute right-3 top-3 max-w-[60%] truncate bg-glow text-ink">
             {clip.focus}
           </span>
         )}
       </div>
 
       <div className="flex flex-1 flex-col p-5">
-        <h3 className="font-semibold leading-snug">{clip.title}</h3>
-        <p className="mt-1 text-xs text-ink-soft">
+        <h3 className="font-display text-lg font-bold leading-snug">{clip.title}</h3>
+        <p className="mt-1 text-sm text-ink-soft" data-testid="clip-range">
           {fmt(clip.startSec)}–{fmt(clip.endSec)} in the full video
         </p>
 
-        <dl className="mt-4 space-y-2 text-sm">
+        <dl className="mt-4 space-y-2 rounded-2xl bg-violet-soft/60 p-3.5 text-sm ring-1 ring-violet/10">
+          <p className="chip -ml-1 mb-1 bg-white text-violet">
+            <Sparkles className="size-3" aria-hidden /> Why this clip
+          </p>
           <div>
-            <dt className="inline font-medium">Hook: </dt>
+            <dt className="inline font-semibold">Hook: </dt>
             <dd className="inline text-ink-soft">{clip.hook}</dd>
           </div>
           <div>
-            <dt className="inline font-medium">Payoff: </dt>
+            <dt className="inline font-semibold">Payoff: </dt>
             <dd className="inline text-ink-soft">{clip.payoff}</dd>
           </div>
           <div>
-            <dt className="inline font-medium">Why: </dt>
+            <dt className="inline font-semibold">Why: </dt>
             <dd className="inline text-ink-soft">{clip.reason}</dd>
           </div>
         </dl>
 
         {clip.contextWarning && (
-          <p className="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-xs text-warn ring-1 ring-amber-200">
-            <strong>Check the context.</strong> {clip.contextWarning}
+          <p className="mt-3 flex gap-2 rounded-2xl bg-warn/10 px-3.5 py-2.5 text-sm text-warn ring-1 ring-warn/20">
+            <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden />
+            <span><strong>Check the context.</strong> {clip.contextWarning}</span>
           </p>
         )}
 
-        <div className="mt-3 flex gap-4">
-          <button className="text-xs font-medium text-ink-soft underline hover:text-ink" onClick={() => { setShowText(!showText); setEditing(false); }}>
+        <div className="mt-3 flex flex-wrap gap-1">
+          <button className="-ml-2 inline-flex min-h-10 items-center gap-1.5 rounded-full px-2.5 text-sm font-medium text-ink-soft hover:bg-paper hover:text-ink" aria-expanded={showText} onClick={() => { setShowText(!showText); setEditing(false); }}>
+            <FileText className="size-4" aria-hidden />
             {showText ? "Hide what's said" : "Read what's said"}
           </button>
-          <button className="text-xs font-medium text-ink-soft underline hover:text-ink" onClick={() => { setEditing(!editing); setShowText(false); }}>
+          <button className="inline-flex min-h-10 items-center gap-1.5 rounded-full px-2.5 text-sm font-medium text-ink-soft hover:bg-paper hover:text-ink" aria-expanded={editing} onClick={() => { setEditing(!editing); setShowText(false); }}>
+            <PencilLine className="size-4" aria-hidden />
             {editing ? "Close caption editor" : "Fix captions"}
           </button>
         </div>
         {showText && (
-          <div className="mt-2 max-h-48 overflow-y-auto rounded-lg bg-paper p-3 text-xs leading-relaxed">
+          <div className="mt-2 max-h-48 overflow-y-auto rounded-2xl bg-paper p-3.5 text-sm leading-relaxed">
             {clip.before && <p className="text-ink-soft/60">…{clip.before}</p>}
             <p className="my-1">{clip.text}</p>
             {clip.after && <p className="text-ink-soft/60">{clip.after}…</p>}
@@ -314,7 +327,8 @@ function ClipCard({
 
         <FramingPicker clip={clip} disabled={busy} onChoose={(mode, cx) => run(() => onFraming(mode, cx))} />
 
-        <div className="mt-4 grid grid-cols-2 gap-2 text-xs">
+        <p className="mb-1.5 mt-4 text-sm font-medium">Length</p>
+        <div className="grid grid-cols-2 gap-2 text-sm">
           <TrimButton label="+ Sentence before" title={clip.before} disabled={busy || !clip.before} onClick={() => run(() => onTrim(-1, 0))} />
           <TrimButton label="+ Sentence after" title={clip.after} disabled={busy || !clip.after} onClick={() => run(() => onTrim(0, 1))} />
           <TrimButton label="− First sentence" disabled={busy || clip.startSentence === clip.endSentence} onClick={() => run(() => onTrim(1, 0))} />
@@ -323,10 +337,10 @@ function ClipCard({
 
         <div className="mt-auto pt-5">
           {exporting ? (
-            <div className="space-y-3 rounded-xl bg-paper p-3">
+            <div className="space-y-4 rounded-2xl bg-paper p-4">
               <Choice label="Shape" value={aspect} onChange={setAspect} options={ASPECTS} />
               <Choice label="Captions" value={style} onChange={setStyle} options={CAPTION_STYLES} />
-              <p className="text-xs text-ink-soft">
+              <p className="text-sm text-ink-soft">
                 Uses {Math.ceil(length / 60)} export minute{Math.ceil(length / 60) === 1 ? "" : "s"}. Refunded automatically if the export fails.
                 {plan === "free" && " Free exports have a small SavieClip mark in the corner."}
               </p>
@@ -351,32 +365,36 @@ function ClipCard({
               <button className="btn-primary flex-1" onClick={() => setExporting(true)} disabled={clip.previewStatus !== "ready"}>
                 Export
               </button>
-              <button className="btn-ghost" onClick={() => confirm("Remove this clip?") && run(onDelete)} aria-label="Remove clip">
-                Remove
+              <button className="btn-ghost px-4" onClick={() => confirm("Remove this clip?") && run(onDelete)} aria-label="Remove clip">
+                <Trash2 className="size-4" aria-hidden /> Remove
               </button>
             </div>
           )}
 
           {clip.exports.length > 0 && (
-            <ul className="mt-3 space-y-1.5 text-xs">
+            <ul className="mt-4 space-y-2 text-sm">
               {clip.exports.map((e) => (
-                <li key={e.id} className="flex items-center justify-between gap-2 rounded-lg bg-paper px-3 py-2">
-                  <span className="text-ink-soft">
+                <li key={e.id} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 rounded-2xl bg-paper px-3.5 py-3">
+                  <span className="font-medium">
                     {e.aspect} · {CAPTION_STYLES.find((s) => s.id === e.captionStyle)?.label ?? e.captionStyle}
                     {e.framing && e.framing !== "center" && ` · ${FRAMING_LABEL[e.framing] ?? e.framing}`}
                   </span>
                   {e.status === "done" ? (
-                    <span className="flex items-center gap-3">
+                    <span className="flex w-full flex-wrap items-center gap-2">
+                      <button type="button" className="btn-primary btn-sm" onClick={() => onPost(e.id)}>
+                        <Send className="size-4" aria-hidden /> Post
+                      </button>
+                      <a href={`/api/exports/${e.id}/download`} className="btn-ghost btn-sm">
+                        <Download className="size-4" aria-hidden /> Download
+                      </a>
                       {e.posts.length > 0 && (
-                        <Link href="/calendar" className="text-ink-soft hover:text-ink">
-                          {e.posts.every((p) => p.status === "published") ? "Posted" : "Scheduled"} · {e.posts.length}
+                        <Link href="/calendar" className="ml-auto text-sm font-medium text-ink-soft hover:text-ink">
+                          {e.posts.every((p) => p.status === "published") ? "Posted" : "Scheduled"} on {e.posts.length}
                         </Link>
                       )}
-                      <button type="button" className="font-semibold text-brand hover:underline" onClick={() => onPost(e.id)}>Post</button>
-                      <a href={`/api/exports/${e.id}/download`} className="font-semibold text-brand hover:underline">Download</a>
                     </span>
                   ) : e.status === "failed" ? (
-                    <span className="text-red-700" title={e.error ?? undefined}>Failed · refunded</span>
+                    <span className="text-bad" title={e.error ?? undefined}>Failed · refunded</span>
                   ) : (
                     <span className="text-ink-soft">Rendering…</span>
                   )}
@@ -393,7 +411,7 @@ function ClipCard({
 function TrimButton({ label, title, disabled, onClick }: { label: string; title?: string | null; disabled: boolean; onClick: () => void }) {
   return (
     <button
-      className="rounded-lg border border-line bg-white px-2 py-1.5 font-medium hover:border-ink/30 disabled:opacity-40"
+      className="min-h-10 rounded-xl border border-line bg-white px-2 py-2 font-medium transition-colors duration-200 hover:border-ink/30 hover:bg-paper disabled:opacity-40"
       title={title ?? undefined}
       disabled={disabled}
       onClick={onClick}
@@ -416,15 +434,16 @@ function Choice({
 }) {
   return (
     <fieldset>
-      <legend className="mb-1.5 text-xs font-medium">{label}</legend>
-      <div className="flex flex-wrap gap-1.5">
+      <legend className="mb-2 text-sm font-medium">{label}</legend>
+      <div className="flex flex-wrap gap-2">
         {options.map((o) => (
           <button
             key={o.id}
             type="button"
             title={o.hint}
             onClick={() => onChange(o.id)}
-            className={`rounded-full px-3 py-1 text-xs ring-1 transition ${
+            aria-pressed={value === o.id}
+            className={`min-h-10 rounded-full px-4 text-sm font-medium ring-1 transition-colors duration-200 ${
               value === o.id ? "bg-ink text-white ring-ink" : "bg-white text-ink ring-line hover:ring-ink/30"
             }`}
           >
@@ -446,13 +465,13 @@ function FramingPicker({ clip, disabled, onChoose }: { clip: ClipView; disabled:
       ? people.reduce((a, b) => (Math.abs(b.cx - clip.framingPersonCx!) < Math.abs(a.cx - clip.framingPersonCx!) ? b : a))
       : null;
   const chip = (active: boolean) =>
-    `rounded-full px-3 py-1 text-xs ring-1 transition disabled:opacity-40 ${
+    `min-h-10 rounded-full px-3.5 text-sm font-medium ring-1 transition-colors duration-200 disabled:opacity-40 ${
       active ? "bg-ink text-white ring-ink" : "bg-white text-ink ring-line hover:ring-ink/30"
     }`;
   return (
     <fieldset className="mt-4" data-testid="framing">
-      <legend className="mb-1.5 text-xs font-medium">Who&apos;s in frame</legend>
-      <div className="flex flex-wrap items-center gap-1.5">
+      <legend className="mb-2 text-sm font-medium">Who&apos;s in frame</legend>
+      <div className="flex flex-wrap items-center gap-2">
         <button type="button" className={chip(clip.framingMode === "auto")} disabled={disabled} onClick={() => onChoose("auto")}
           title="Follows whoever is speaking, or picks the best layout">
           Auto
@@ -461,7 +480,7 @@ function FramingPicker({ clip, disabled, onChoose }: { clip: ClipView; disabled:
           <button key={p.id} type="button" disabled={disabled} onClick={() => onChoose("person", p.cx)}
             title={`Keep person ${n + 1} in frame`} aria-label={`Keep person ${n + 1} in frame`}
             aria-pressed={chosenPerson?.id === p.id}
-            className={`size-9 overflow-hidden rounded-full ring-2 transition disabled:opacity-40 ${
+            className={`size-10 overflow-hidden rounded-full ring-2 transition disabled:opacity-40 ${
               chosenPerson?.id === p.id ? "ring-brand" : "ring-line hover:ring-ink/30"
             }`}>
             {/* eslint-disable-next-line @next/next/no-img-element -- signed storage URL */}
@@ -484,7 +503,7 @@ function FramingPicker({ clip, disabled, onChoose }: { clip: ClipView; disabled:
         </button>
       </div>
       {clip.previewStatus === "ready" && clip.people.length === 0 && clip.framingMode === "auto" && (
-        <p className="mt-1.5 text-xs text-ink-soft">No faces found, so this clip is centred.</p>
+        <p className="mt-1.5 text-sm text-ink-soft">No faces found, so this clip is centred.</p>
       )}
     </fieldset>
   );
@@ -507,26 +526,26 @@ function CaptionEditor({
     .filter((e, k) => e.text !== sentences[k].text);
   const empty = texts.some((t) => !t.trim());
   return (
-    <div className="mt-2 space-y-2 rounded-lg bg-paper p-3" data-testid="caption-editor">
-      <p className="text-xs text-ink-soft">
+    <div className="mt-2 space-y-2.5 rounded-2xl bg-paper p-3.5" data-testid="caption-editor">
+      <p className="text-sm text-ink-soft">
         Correct names, scripture references and words in any language. The fix applies to every clip with these sentences.
       </p>
       {sentences.map((s, k) => (
         <textarea
           key={s.i}
           aria-label={`Sentence ${k + 1}`}
-          className="field min-h-0 resize-y py-1.5 text-xs leading-relaxed"
+          className="field min-h-0 resize-y py-2 text-sm leading-relaxed"
           rows={Math.min(4, Math.ceil(texts[k].length / 48) || 1)}
           value={texts[k]}
           maxLength={600}
           onChange={(e) => setTexts(texts.map((t, j) => (j === k ? e.target.value : t)))}
         />
       ))}
-      <label className="flex items-center gap-2 text-xs">
+      <label className="flex min-h-10 items-center gap-2.5 text-sm">
         <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} />
         Remember corrected names and words for future uploads
       </label>
-      {empty && <p className="text-xs text-red-700">A sentence can&apos;t be empty. Trim the clip to leave one out.</p>}
+      {empty && <p role="alert" className="text-sm text-bad">A sentence can&apos;t be empty. Trim the clip to leave one out.</p>}
       <button className="btn-primary btn-sm" disabled={busy || empty || edits.length === 0} onClick={() => onSave(edits, remember)}>
         {edits.length > 1 ? `Save ${edits.length} fixes` : "Save fix"}
       </button>

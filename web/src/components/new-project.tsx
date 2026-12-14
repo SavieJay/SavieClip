@@ -1,5 +1,6 @@
 "use client";
 
+import { FileVideo, UploadCloud } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { CONTENT_TYPES, LANGUAGES } from "@/lib/options";
@@ -53,10 +54,11 @@ export function NewProject({ defaultLanguage }: { defaultLanguage: string }) {
 
   return (
     <form onSubmit={start} className="card p-6">
-      <h2 className="font-display text-xl font-extrabold tracking-tight">New project</h2>
+      <h2 className="font-display text-2xl font-bold tracking-tight">New project</h2>
       <p className="mt-1 text-sm text-ink-soft">Upload a sermon, podcast, livestream or talk, up to 4 hours long.</p>
 
-      <div
+      <label
+        htmlFor="file-input"
         onDragOver={(e) => {
           e.preventDefault();
           setDragging(true);
@@ -67,29 +69,35 @@ export function NewProject({ defaultLanguage }: { defaultLanguage: string }) {
           setDragging(false);
           choose(e.dataTransfer.files[0]);
         }}
-        onClick={() => !uploading && input.current?.click()}
-        className={`mt-5 cursor-pointer rounded-2xl border-2 border-dashed p-8 text-center transition ${
-          dragging ? "border-brand bg-brand/5" : "border-line hover:border-ink/30"
-        }`}
+        className={`mt-5 flex cursor-pointer flex-col items-center gap-3 rounded-2xl border-2 border-dashed px-6 py-10 text-center transition-colors duration-200 focus-within:border-brand focus-within:ring-4 focus-within:ring-brand/15 ${
+          dragging ? "border-brand bg-brand-soft" : "border-line bg-paper/60 hover:border-ink/30 hover:bg-paper"
+        } ${uploading ? "pointer-events-none opacity-60" : ""}`}
       >
         <input
           ref={input}
+          id="file-input"
           type="file"
           accept="video/*,.mkv,.mov,.mp4,.webm"
-          className="hidden"
+          className="sr-only"
+          disabled={uploading}
           data-testid="file-input"
           onChange={(e) => choose(e.target.files?.[0])}
         />
+        <span className="grid size-12 place-items-center rounded-2xl bg-white text-brand shadow-card">
+          {file ? <FileVideo className="size-6" strokeWidth={1.75} aria-hidden /> : <UploadCloud className="size-6" strokeWidth={1.75} aria-hidden />}
+        </span>
         {file ? (
-          <p className="text-sm">
-            <span className="font-medium">{file.name}</span> <span className="text-ink-soft">· {formatSize(file.size)}</span>
-          </p>
+          <span className="text-sm">
+            <span className="font-semibold">{file.name}</span> <span className="text-ink-soft">· {formatSize(file.size)}</span>
+            <span className="mt-1 block text-ink-soft">Choose another file</span>
+          </span>
         ) : (
-          <p className="text-sm text-ink-soft">
-            <span className="font-medium text-ink">Choose a video</span> or drag it here
-          </p>
+          <span className="text-sm text-ink-soft">
+            <span className="font-semibold text-brand">Choose a video</span> or drag it here
+            <span className="mt-1 block">MP4, MOV, MKV or WebM · up to 4 hours</span>
+          </span>
         )}
-      </div>
+      </label>
 
       {file && (
         <div className="mt-5 grid gap-4 sm:grid-cols-3">
@@ -118,19 +126,19 @@ export function NewProject({ defaultLanguage }: { defaultLanguage: string }) {
 
       {uploading && (
         <div className="mt-5">
-          <div className="h-2 overflow-hidden rounded-full bg-paper ring-1 ring-line">
+          <div className="h-2.5 overflow-hidden rounded-full bg-paper ring-1 ring-line" role="progressbar" aria-label="Upload progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progress * 100)}>
             <div className="h-full bg-brand transition-all" style={{ width: `${Math.round(progress * 100)}%` }} />
           </div>
-          <p className="mt-2 text-xs text-ink-soft">
+          <p className="mt-2 text-sm text-ink-soft">
             Uploading… {Math.round(progress * 100)}%{note ? ` · ${note}` : ""}. If your connection drops, choose the same
             file again and it will carry on.
           </p>
         </div>
       )}
-      {error && <p className="mt-4 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
+      {error && <p role="alert" className="mt-4 rounded-xl bg-bad/10 px-3.5 py-2.5 text-sm text-bad">{error}</p>}
 
       {file && !uploading && (
-        <button className="btn-primary mt-5">Upload and find clips</button>
+        <button className="btn-primary mt-5 w-full sm:w-auto">Upload and find clips</button>
       )}
     </form>
   );

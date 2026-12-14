@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
-import { Inter, Bricolage_Grotesque } from "next/font/google";
+import { Outfit, Rubik } from "next/font/google";
 import "./globals.css";
 
-const inter = Inter({ variable: "--font-inter", subsets: ["latin"] });
-const display = Bricolage_Grotesque({ variable: "--font-display", subsets: ["latin"], weight: ["600", "800"] });
+// Outfit for headings, Rubik for text. latin-ext covers Yoruba, Igbo and Hausa letters.
+const heading = Outfit({ variable: "--font-heading", subsets: ["latin", "latin-ext"], weight: ["600", "700", "800"] });
+const body = Rubik({ variable: "--font-body", subsets: ["latin", "latin-ext"], weight: ["400", "500", "600"] });
 
 export const metadata: Metadata = {
   title: { default: "SavieClip: long videos into short clips", template: "%s · SavieClip" },
@@ -11,9 +12,11 @@ export const metadata: Metadata = {
     "Turn sermons, podcasts and livestreams into captioned short clips. Every pick comes with a reason, and you only pay for what you export.",
 };
 
+export const viewport = { themeColor: "#f5f5f4" };
+
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${inter.variable} ${display.variable} h-full antialiased`}>
+    <html lang="en" className={`${heading.variable} ${body.variable} h-full antialiased`}>
       <body className="flex min-h-full flex-col font-sans">{children}</body>
     </html>
   );

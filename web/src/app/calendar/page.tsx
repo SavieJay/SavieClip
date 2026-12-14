@@ -1,10 +1,12 @@
 import { and, asc, eq, gte, inArray, ne, or } from "drizzle-orm";
 import type { Metadata } from "next";
+import { CalendarDays, Link2 } from "lucide-react";
 import Link from "next/link";
 import { db } from "@/db";
 import { clips, exportsTable, posts, socialAccounts } from "@/db/schema";
 import { AppHeader } from "@/components/app-header";
 import { AutoRefresh } from "@/components/auto-refresh";
+import { EmptyState, PageHeader } from "@/components/page-header";
 import { CalendarView, type CalendarPost } from "@/components/calendar-view";
 import { requireUser } from "@/lib/auth";
 import { creditBalance } from "@/lib/credits";
@@ -62,16 +64,16 @@ export default async function Calendar({ searchParams }: PageProps<"/calendar">)
       <AppHeader minutesLeft={Math.floor(balance / 60)} />
       {busy && <AutoRefresh seconds={4} />}
       <main className="mx-auto w-full max-w-3xl flex-1 px-5 py-10">
-        <div className="flex flex-wrap items-end justify-between gap-3">
-          <div>
-            <h1 className="font-display text-3xl font-extrabold tracking-tight">Calendar</h1>
-            <p className="mt-2 text-ink-soft">Everything scheduled, posted, or needing a hand. Times are in your time zone.</p>
-          </div>
-          <Link href="/accounts" className="btn-ghost btn-sm">Accounts</Link>
-        </div>
+        <PageHeader
+          title="Calendar"
+          intro="Everything scheduled, posted, or needing a hand. Times are in your time zone."
+          actions={<Link href="/accounts" className="btn-ghost btn-sm"><Link2 className="size-4" aria-hidden /> Accounts</Link>}
+        />
         {items.length === 0 ? (
-          <div className="card p-4 mt-8 text-sm text-ink-soft">
-            Nothing scheduled yet. Open a project, export a clip, then choose <strong>Post</strong>.
+          <div className="mt-8">
+            <EmptyState icon={<CalendarDays className="size-6" />} title="Nothing scheduled yet">
+              Open a project, export a clip, then choose <strong>Post</strong>.
+            </EmptyState>
           </div>
         ) : (
           <CalendarView posts={items} focus={typeof q.post === "string" ? q.post : null} />

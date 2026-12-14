@@ -73,10 +73,10 @@ export function BrandForm({
   const customColours = v.textColor !== null || v.highlightColor !== null;
 
   return (
-    <form onSubmit={save} className="mt-8 grid gap-8 lg:grid-cols-[1fr_300px]">
+    <form onSubmit={save} className="mt-8 grid grid-cols-1 gap-8 lg:grid-cols-[1fr_340px] [&>*]:min-w-0">
       <div className="space-y-6">
         <section className="card space-y-5 p-6">
-          <h2 className="font-semibold">Captions</h2>
+          <h2 className="font-display text-xl font-bold">Captions</h2>
           <div className="grid gap-5 sm:grid-cols-2">
             <div>
               <label className="label" htmlFor="style">Style</label>
@@ -93,7 +93,7 @@ export function BrandForm({
             </div>
             <div>
               <span className="label">Position</span>
-              <div className="flex gap-2">
+              <div className="flex flex-wrap gap-2">
                 {CAPTION_POSITIONS.map((p) => (
                   <button key={p.id} type="button" onClick={() => set("captionPosition", p.id)}
                     className={`btn-sm ${v.captionPosition === p.id ? "btn-primary" : "btn-ghost"}`}
@@ -105,8 +105,8 @@ export function BrandForm({
             </div>
             <div>
               <span className="label">Colours</span>
-              <label className="flex items-center gap-2 text-sm">
-                <input type="checkbox" checked={customColours}
+              <label className="flex min-h-11 cursor-pointer items-center gap-2.5 text-sm">
+                <input type="checkbox" className="size-5 accent-brand" checked={customColours}
                   onChange={(e) =>
                     setV((old) => e.target.checked
                       ? { ...old, textColor: defaults.text, highlightColor: defaults.highlight }
@@ -114,13 +114,13 @@ export function BrandForm({
                 Use my brand colours
               </label>
               {customColours && (
-                <div className="mt-3 flex gap-4 text-sm">
+                <div className="mt-2 flex flex-wrap gap-4 text-sm">
                   <label className="flex items-center gap-2">
-                    <input type="color" value={v.textColor ?? defaults.text} onChange={(e) => set("textColor", e.target.value)} />
+                    <input type="color" className="size-10 cursor-pointer rounded-xl border border-line bg-white p-1" value={v.textColor ?? defaults.text} onChange={(e) => set("textColor", e.target.value)} />
                     Text
                   </label>
                   <label className="flex items-center gap-2">
-                    <input type="color" value={v.highlightColor ?? defaults.highlight}
+                    <input type="color" className="size-10 cursor-pointer rounded-xl border border-line bg-white p-1" value={v.highlightColor ?? defaults.highlight}
                       onChange={(e) => set("highlightColor", e.target.value)} />
                     Spoken word
                   </label>
@@ -132,7 +132,7 @@ export function BrandForm({
 
         <section className="card space-y-5 p-6">
           <div>
-            <h2 className="font-semibold">Logo</h2>
+            <h2 className="font-display text-xl font-bold">Logo</h2>
             <p className="mt-1 text-sm text-ink-soft">A PNG with a transparent background looks best. Up to 2 MB.</p>
           </div>
           <div className="flex flex-wrap items-center gap-3">
@@ -166,14 +166,14 @@ export function BrandForm({
         </section>
 
         <section className="card p-6">
-          <label className="font-semibold" htmlFor="end">End card</label>
+          <label className="font-display text-xl font-bold" htmlFor="end">End card</label>
           <p className="mt-1 text-sm text-ink-soft">
             Shown over the last 3 seconds of every clip. Tell people where to find you: service times, your handle, a website.
           </p>
           <input id="end" className="field mt-4" maxLength={80} placeholder="Join us Sundays 9am · @gracechurchlagos"
             value={v.endCardText} onChange={(e) => set("endCardText", e.target.value)}
             onFocus={() => setShowEnd(true)} onBlur={() => setShowEnd(false)} />
-          <p className="mt-1 text-right text-xs text-ink-soft">{v.endCardText.length}/80</p>
+          <p className="mt-1.5 text-right text-sm text-ink-soft">{v.endCardText.length}/80</p>
         </section>
 
         <div className="flex items-center gap-3">
@@ -182,13 +182,14 @@ export function BrandForm({
         </div>
       </div>
 
-      <aside className="lg:sticky lg:top-6 lg:self-start">
+      <aside className="rounded-3xl bg-stage p-5 lg:sticky lg:top-6 lg:self-start">
+        <p className="mb-3 text-center text-sm font-medium text-white/70">Live preview</p>
         <Preview v={v} logoUrl={logoUrl} fontFamily={fontFamilies[v.font]} showEnd={showEnd} />
-        <div className="mt-3 flex justify-center gap-2">
-          <button type="button" className={`btn-sm ${showEnd ? "btn-ghost" : "btn-primary"}`} onClick={() => setShowEnd(false)}>
+        <div className="mt-4 flex justify-center gap-2">
+          <button type="button" aria-pressed={!showEnd} className={`btn-sm ${showEnd ? "btn-ghost" : "btn-primary"}`} onClick={() => setShowEnd(false)}>
             Captions
           </button>
-          <button type="button" className={`btn-sm ${showEnd ? "btn-primary" : "btn-ghost"}`} onClick={() => setShowEnd(true)}
+          <button type="button" aria-pressed={showEnd} className={`btn-sm ${showEnd ? "btn-primary" : "btn-ghost"}`} onClick={() => setShowEnd(true)}
             disabled={!v.endCardText.trim()}>
             End card
           </button>

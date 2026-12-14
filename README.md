@@ -52,7 +52,18 @@ web/      Next.js app: pages, API, auth (better-auth), uploads. Owns the databas
 worker/   Python worker: ffmpeg, transcription, clip picking (Claude), caption rendering.
           Claims jobs from a Postgres table (FOR UPDATE SKIP LOCKED); no Redis needed.
 scripts/  dev.sh (runs both) and e2e-smoke.mjs (browser test of the whole flow).
+design-system/savieclip/MASTER.md   The design system: colours, type, components, rules.
+.claude/skills/ui-ux-pro-max/       UI/UX design skill (MIT, from nextlevelbuilder/ui-ux-pro-max-skill).
 ```
+
+## Design
+
+The interface follows `design-system/savieclip/MASTER.md`, which was put together with the UI UX Pro Max skill (in `.claude/skills/`, so Claude Code sessions in this repo load it automatically). In short:
+
+- **Look.** Light and warm, with a bento grid on the landing page and flat cards in the app. Video sits on a dark "stage". Headings use Outfit and body text uses Rubik; icons come from lucide.
+- **Colour.** Text-bearing orange is `#c93a17` (5.1:1 on white). The brighter `#f2542d` ("flame") is decorative only, because white text on it fails WCAG AA. Status colours are the `ok`, `warn` and `bad` tokens, and a status is never shown by colour alone.
+- **Layout.** A sidebar on desktop; on phones, a top bar and a bottom nav of five items ("More" holds Billing, Settings, Pricing and Sign out). Touch targets are at least 40px, most of them 44px. Body text is at least 14px, and form fields are 16px on phones so iOS doesn't zoom. Motion respects reduced-motion settings.
+- **Tokens and utilities** (`btn-*`, `card`, `tile`, `field`, `chip`, `eyebrow`) live in `web/src/app/globals.css`. Use them rather than raw colours.
 
 Videos go straight from the browser to storage (Cloudflare R2 in production) with signed URLs, so they never pass through the web server.
 

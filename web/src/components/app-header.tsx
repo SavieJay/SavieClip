@@ -1,33 +1,53 @@
+import { Sparkles } from "lucide-react";
 import Link from "next/link";
 import { Logo } from "./logo";
+import { BottomNav, SideNav } from "./nav-links";
 import { NotificationBell } from "./notification-bell";
-import { SignOutButton } from "./sign-out-button";
 
+/**
+ * The signed-in app frame: a sidebar on desktop; a top bar and a bottom bar on phones.
+ * Pages render it first, then their <main>; globals.css offsets the page around it.
+ */
 export function AppHeader({ minutesLeft }: { minutesLeft?: number }) {
+  const minutes = minutesLeft !== undefined && (
+    <Link
+      href="/billing"
+      className="flex items-center gap-2 rounded-2xl bg-ink px-4 py-3 text-white transition-colors duration-200 hover:bg-ink/85"
+    >
+      <Sparkles className="size-4 text-glow" strokeWidth={2} aria-hidden />
+      <span className="text-sm">
+        <strong className="font-display text-base font-bold">{minutesLeft}</strong> export min left
+      </span>
+    </Link>
+  );
   return (
-    <header className="border-b border-line bg-white/80 backdrop-blur">
-      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-5">
-        <div className="flex items-center gap-8">
-          <Logo />
-          <nav className="hidden gap-5 text-sm text-ink-soft sm:flex">
-            <Link href="/dashboard" className="hover:text-ink">Projects</Link>
-            <Link href="/calendar" className="hover:text-ink">Calendar</Link>
-            <Link href="/accounts" className="hover:text-ink">Accounts</Link>
-            <Link href="/brand" className="hover:text-ink">Brand</Link>
-            <Link href="/billing" className="hover:text-ink">Billing</Link>
-            <Link href="/settings" className="hover:text-ink">Settings</Link>
-          </nav>
-        </div>
-        <div className="flex items-center gap-3">
-          {minutesLeft !== undefined && (
-            <Link href="/billing" className="rounded-full bg-paper px-3 py-1.5 text-xs font-medium text-ink-soft ring-1 ring-line hover:text-ink">
-              {minutesLeft} export min left
-            </Link>
-          )}
+    <>
+      <aside id="app-sidebar" className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r border-line bg-white px-4 py-5 lg:flex">
+        <div className="flex items-center justify-between px-2">
+          <Logo href="/dashboard" />
           <NotificationBell />
-          <SignOutButton />
         </div>
-      </div>
-    </header>
+        <div className="mt-8 flex-1 overflow-y-auto">
+          <SideNav />
+        </div>
+        {minutes}
+      </aside>
+
+      <header className="sticky top-0 z-30 border-b border-line bg-white/95 backdrop-blur lg:hidden">
+        <div className="flex h-14 items-center justify-between px-4">
+          <Logo href="/dashboard" />
+          <div className="flex items-center gap-2">
+            {minutesLeft !== undefined && (
+              <Link href="/billing" className="chip min-h-11 bg-paper px-3.5 text-ink ring-1 ring-line" aria-label={`${minutesLeft} export minutes left`}>
+                <Sparkles className="size-3.5 text-brand" aria-hidden />
+                {minutesLeft} min
+              </Link>
+            )}
+            <NotificationBell />
+          </div>
+        </div>
+      </header>
+      <BottomNav />
+    </>
   );
 }

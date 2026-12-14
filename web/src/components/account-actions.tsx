@@ -35,10 +35,10 @@ export function AccountActions({ id, name, upcoming }: { id: string; name: strin
       <button type="button" className="btn-ghost btn-sm" disabled={!!busy} onClick={check}>
         {busy === "check" ? "Checking…" : "Check now"}
       </button>
-      <button type="button" className="btn-sm text-ink-soft hover:text-red-700" disabled={!!busy} onClick={remove}>
+      <button type="button" className="btn btn-sm text-ink-soft hover:text-bad" disabled={!!busy} onClick={remove}>
         Disconnect
       </button>
-      {note && <span className="text-xs text-ink-soft">{note}</span>}
+      {note && <span role="status" className="text-sm text-ink-soft">{note}</span>}
     </div>
   );
 }

@@ -32,13 +32,13 @@ export function SubscriptionCard(props: {
 
   const end = longDate(props.periodEnd);
   return (
-    <div className="card p-5" data-testid="subscription">
+    <div className={`card p-5 sm:p-6 ${props.pastDue ? "ring-1 ring-warn/40" : ""}`} data-testid="subscription">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <p className="font-semibold">
-            {props.name} <span className="font-normal text-ink-soft">· {props.price}{props.kind === "pass" ? " for one month" : " a month"}</span>
+          <p className="font-display text-lg font-bold">
+            {props.name} <span className="font-body text-base font-normal text-ink-soft">· {props.price}{props.kind === "pass" ? " for one month" : " a month"}</span>
           </p>
-          <p className="mt-1 text-sm text-ink-soft" data-testid="renewal">
+          <p className={`mt-1 text-sm ${props.pastDue ? "text-warn" : "text-ink-soft"}`} data-testid="renewal">
             {props.pastDue
               ? `Your last payment didn't go through. We'll retry for a few days; your plan stays on meanwhile.`
               : props.kind === "pass"
@@ -49,7 +49,7 @@ export function SubscriptionCard(props: {
           </p>
         </div>
         {props.kind === "recurring" && (
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             {props.renews ? (
               <button className="btn-ghost btn-sm" disabled={busy} onClick={() => send(`/api/billing/subscriptions/${props.id}`, { renews: false })}>
                 {busy ? "Cancelling…" : "Cancel plan"}
@@ -68,7 +68,7 @@ export function SubscriptionCard(props: {
           </div>
         )}
       </div>
-      {error && <p className="mt-2 text-sm text-red-700" role="alert">{error}</p>}
+      {error && <p className="mt-2 text-sm text-bad" role="alert">{error}</p>}
     </div>
   );
 }

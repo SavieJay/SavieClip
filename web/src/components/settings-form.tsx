@@ -31,12 +31,13 @@ export function SettingsForm({ initial, plan, minutesLeft }: { initial: Values; 
   return (
     <form onSubmit={save} className="mt-8 space-y-6">
       <section className="card p-6">
-        <h2 className="font-semibold">Words to get right</h2>
+        <h2 className="font-display text-xl font-bold"><label htmlFor="vocab">Words to get right</label></h2>
         <p className="mt-1 text-sm text-ink-soft">
           Names and terms the captions should always spell correctly: your pastor or host, your church or show, places,
           slang. One per line. Used on every new upload.
         </p>
         <textarea
+          id="vocab"
           className="field mt-4 min-h-40 font-mono"
           placeholder={"Pastor Adeyemi Olatunji\nRCCG Throne of Grace\nAbeg\nWahala"}
           value={values.vocabulary}
@@ -74,14 +75,14 @@ export function SettingsForm({ initial, plan, minutesLeft }: { initial: Values; 
       </section>
 
       <section className="card p-6">
-        <h2 className="font-semibold">Plan</h2>
+        <h2 className="font-display text-xl font-bold">Plan</h2>
         <p className="mt-1 text-sm text-ink-soft">
           You&apos;re on the <strong className="capitalize text-ink">{plan}</strong> plan with {minutesLeft} export minutes left.{" "}
           <Link href="/billing" className="font-medium text-brand hover:underline">Manage billing</Link>
         </p>
       </section>
 
-      <div className="flex items-center gap-3">
+      <div className="flex flex-wrap items-center gap-3">
         <button className="btn-primary" disabled={busy}>{busy ? "Saving…" : "Save settings"}</button>
         {status && <p className="text-sm text-ink-soft" role="status">{status}</p>}
       </div>

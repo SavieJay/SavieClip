@@ -1,9 +1,11 @@
 import { desc, eq } from "drizzle-orm";
 import type { Metadata } from "next";
+import { ArrowUpRight, Clock, CreditCard, Receipt } from "lucide-react";
 import Link from "next/link";
 import { db } from "@/db";
 import { creditLedger, payments, profiles } from "@/db/schema";
 import { AppHeader } from "@/components/app-header";
+import { PageHeader } from "@/components/page-header";
 import { SubscriptionCard } from "@/components/subscription-card";
 import { requireUser } from "@/lib/auth";
 import { activePlan, liveSubscriptions } from "@/lib/billing";
@@ -48,37 +50,37 @@ export default async function Billing({ searchParams }: PageProps<"/billing">) {
     <>
       <AppHeader minutesLeft={Math.floor(balance / 60)} />
       <main className="mx-auto w-full max-w-3xl flex-1 px-5 py-10">
-        <h1 className="font-display text-3xl font-extrabold tracking-tight">Billing</h1>
+        <PageHeader title="Billing" intro="Your plan, your minutes, and every payment. Cancel or change in one click." />
         {cancelledCheckout && (
-          <p className="mt-4 rounded-xl bg-paper px-4 py-3 text-sm text-ink-soft ring-1 ring-line">Checkout cancelled. Nothing was charged.</p>
+          <p className="mt-4 rounded-2xl bg-white px-4 py-3 text-sm text-ink-soft ring-1 ring-line">Checkout cancelled. Nothing was charged.</p>
         )}
         {env.BILLING_FAKE && (
-          <p className="mt-4 rounded-xl bg-amber-50 px-4 py-3 text-sm text-warn ring-1 ring-amber-200">
+          <p className="mt-4 rounded-2xl bg-warn/10 px-4 py-3 text-sm text-warn ring-1 ring-warn/20">
             <strong>Test payments.</strong> Payments are simulated on this server; no real money moves.
           </p>
         )}
 
-        <section className="card mt-8 grid gap-6 p-6 sm:grid-cols-2">
-          <div>
-            <p className="text-sm text-ink-soft">Plan</p>
-            <p className="mt-1 font-display text-2xl font-extrabold" data-testid="current-plan">{planName}</p>
-            {active.plan === "free" && (
-              <p className="mt-1 text-sm text-ink-soft">Topped up to 15 export minutes at the start of every month.</p>
-            )}
+        <section className="mt-8 grid gap-4 sm:grid-cols-2">
+          <div className="card flex flex-col p-6">
+            <p className="flex items-center gap-2 text-sm font-medium text-ink-soft"><CreditCard className="size-4" aria-hidden /> Plan</p>
+            <p className="mt-2 font-display text-3xl font-extrabold" data-testid="current-plan">{planName}</p>
+            <p className="mt-1 flex-1 text-sm text-ink-soft">
+              {active.plan === "free" ? "Topped up to 15 export minutes at the start of every month." : "Thanks for supporting SavieClip."}
+            </p>
+            <Link href="/pricing" className="btn-primary mt-5 self-start">
+              {active.plan === "free" ? "Upgrade" : "Change plan or top up"} <ArrowUpRight className="size-4" aria-hidden />
+            </Link>
           </div>
-          <div>
-            <p className="text-sm text-ink-soft">Export minutes left</p>
-            <p className="mt-1 font-display text-2xl font-extrabold" data-testid="minutes-left">{Math.floor(balance / 60)}</p>
-            <p className="mt-1 text-sm text-ink-soft">Paid minutes never expire, even if you cancel.</p>
-          </div>
-          <div className="flex flex-wrap gap-3 sm:col-span-2">
-            <Link href="/pricing" className="btn-primary">{active.plan === "free" ? "Upgrade" : "Change plan or top up"}</Link>
+          <div className="card flex flex-col bg-ink p-6 text-white">
+            <p className="flex items-center gap-2 text-sm font-medium text-white/70"><Clock className="size-4" aria-hidden /> Export minutes left</p>
+            <p className="mt-2 font-display text-5xl font-extrabold tracking-tight" data-testid="minutes-left">{Math.floor(balance / 60)}</p>
+            <p className="mt-auto pt-4 text-sm text-white/70">Paid minutes never expire, even if you cancel.</p>
           </div>
         </section>
 
         {subs.length > 0 && (
           <section className="mt-8 space-y-4">
-            <h2 className="font-semibold">Your plans</h2>
+            <h2 className="font-display text-xl font-extrabold">Your plans</h2>
             {subs.map((s) => (
               <SubscriptionCard
                 key={s.id}
@@ -96,16 +98,16 @@ export default async function Billing({ searchParams }: PageProps<"/billing">) {
         )}
 
         <section className="mt-10">
-          <h2 className="font-semibold">Minutes history</h2>
-          <ul className="card mt-3 divide-y divide-line text-sm" data-testid="ledger">
-            {ledger.length === 0 && <li className="p-4 text-ink-soft">Nothing yet.</li>}
+          <h2 className="font-display text-xl font-extrabold">Minutes history</h2>
+          <ul className="card mt-3 divide-y divide-line overflow-hidden text-sm" data-testid="ledger">
+            {ledger.length === 0 && <li className="px-5 py-4 text-ink-soft">Nothing yet.</li>}
             {ledger.map((row) => (
-              <li key={row.id} className="flex items-center justify-between gap-4 px-4 py-2.5">
-                <span>
+              <li key={row.id} className="flex items-center justify-between gap-4 px-5 py-3.5">
+                <span className="font-medium">
                   {REASONS[row.reason] ?? row.reason}
-                  <span className="ml-2 text-xs text-ink-soft">{date(row.createdAt)}</span>
+                  <span className="block text-sm text-ink-soft sm:ml-2 sm:inline">{date(row.createdAt)}</span>
                 </span>
-                <span className={row.delta < 0 ? "text-ink-soft" : "font-medium text-ok"}>{row.delta === 0 ? "—" : mins(row.delta)}</span>
+                <span className={`shrink-0 font-display font-bold tabular-nums ${row.delta < 0 ? "text-ink-soft" : "text-ok"}`}>{row.delta === 0 ? "—" : mins(row.delta)}</span>
               </li>
             ))}
           </ul>
@@ -113,19 +115,19 @@ export default async function Billing({ searchParams }: PageProps<"/billing">) {
 
         {paid.length > 0 && (
           <section className="mt-10">
-            <h2 className="font-semibold">Payments</h2>
-            <ul className="card mt-3 divide-y divide-line text-sm">
+            <h2 className="flex items-center gap-2 font-display text-xl font-extrabold"><Receipt className="size-5" aria-hidden /> Payments</h2>
+            <ul className="card mt-3 divide-y divide-line overflow-hidden text-sm">
               {paid.map((p) => (
-                <li key={p.id} className="flex items-center justify-between gap-4 px-4 py-2.5">
-                  <span>
+                <li key={p.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-5 py-3.5">
+                  <span className="font-medium">
                     {p.kind === "pack"
                       ? `${pack(p.item)?.minutes ?? "?"} minutes`
                       : `${paidPlan(p.item)?.name ?? p.item}${p.kind === "month_pass" ? ", one month" : ", monthly"}`}
-                    <span className="ml-2 text-xs text-ink-soft">{date(p.createdAt)}</span>
+                    <span className="block text-sm text-ink-soft sm:ml-2 sm:inline">{date(p.createdAt)}</span>
                   </span>
                   <span className="flex items-center gap-3">
-                    <span>{formatMoney(p.amount / 100, p.currency)}</span>
-                    <span className={`text-xs ${p.status === "paid" ? "text-ok" : p.status === "failed" ? "text-red-700" : "text-ink-soft"}`}>
+                    <span className="font-display font-bold tabular-nums">{formatMoney(p.amount / 100, p.currency)}</span>
+                    <span className={`chip bg-paper ${p.status === "paid" ? "text-ok" : p.status === "failed" ? "text-bad" : "text-ink-soft"}`}>
                       {p.status === "paid" ? "Paid" : p.status === "failed" ? "Failed" : "Not completed"}
                     </span>
                   </span>
@@ -134,7 +136,7 @@ export default async function Billing({ searchParams }: PageProps<"/billing">) {
             </ul>
           </section>
         )}
-        <p className="mt-8 text-xs text-ink-soft">Prices shown in {currency === "NGN" ? "naira" : "dollars"} by default; change it in Settings.</p>
+        <p className="mt-8 text-sm text-ink-soft">Prices shown in {currency === "NGN" ? "naira" : "dollars"} by default; change it in Settings.</p>
       </main>
     </>
   );

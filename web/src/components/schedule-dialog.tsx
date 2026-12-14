@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { AlertTriangle, CalendarClock, Smartphone, X } from "lucide-react";
+import { useEffect, useState } from "react";
 import type { Platform } from "@/db/schema";
 import { captionProblems, PLATFORMS } from "@/lib/social/platforms";
 import { PhonePanel } from "./phone-panel";
@@ -51,6 +52,12 @@ export function ScheduleDialog({
   const problems = captionProblems(caption, platforms);
   const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
 
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
+
   async function submit() {
     setBusy(true);
     setError(null);
@@ -77,11 +84,16 @@ export function ScheduleDialog({
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-ink/40 p-0 sm:items-center sm:p-5" role="dialog" aria-modal="true" aria-labelledby="schedule-title">
-      <div className="max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-t-2xl bg-white p-5 shadow-xl sm:rounded-2xl">
+    <div className="fixed inset-0 z-[60] flex items-end justify-center bg-ink/50 p-0 backdrop-blur-[2px] sm:items-center sm:p-5" role="dialog" aria-modal="true" aria-labelledby="schedule-title">
+      <div className="rise max-h-[92dvh] w-full max-w-lg overflow-y-auto rounded-t-3xl bg-white p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] shadow-lift sm:rounded-3xl sm:p-6">
         <div className="flex items-start justify-between gap-3">
-          <h2 id="schedule-title" className="font-display text-xl font-extrabold">Post this clip</h2>
-          <button type="button" className="text-sm text-ink-soft hover:text-ink" onClick={onClose}>Close</button>
+          <div className="min-w-0">
+            <h2 id="schedule-title" className="font-display text-2xl font-extrabold">Post this clip</h2>
+            <p className="mt-0.5 truncate text-sm text-ink-soft">{clipTitle}</p>
+          </div>
+          <button type="button" className="-mr-2 -mt-1 inline-flex min-h-11 items-center gap-1 rounded-full px-3 text-sm font-medium text-ink-soft hover:bg-paper hover:text-ink" onClick={onClose}>
+            <X className="size-4" aria-hidden /> Close
+          </button>
         </div>
 
         {phone ? (
@@ -99,15 +111,16 @@ export function ScheduleDialog({
                   video to your phone below.
                 </p>
               ) : (
-                <ul className="mt-1 space-y-1.5">
+                <ul className="mt-1 space-y-2">
                   {accounts.map((a) => {
                     const already = taken.get(a.id);
                     const broken = a.status === "needs_reconnect";
                     return (
                       <li key={a.id}>
-                        <label className={`flex items-center gap-3 rounded-lg px-3 py-2 ring-1 ring-line ${broken || already ? "opacity-60" : "cursor-pointer hover:bg-paper"}`}>
+                        <label className={`flex min-h-12 items-center gap-3 rounded-2xl px-3.5 py-2.5 ring-1 transition-colors duration-200 ${selected.includes(a.id) ? "bg-brand-soft ring-brand/40" : "ring-line"} ${broken || already ? "bg-paper text-ink-soft" : "cursor-pointer hover:bg-paper"}`}>
                           <input
                             type="checkbox"
+                            className="size-5 accent-brand"
                             disabled={broken || !!already}
                             checked={selected.includes(a.id)}
                             onChange={(e) => setSelected((s) => (e.target.checked ? [...s, a.id] : s.filter((x) => x !== a.id)))}
@@ -115,9 +128,9 @@ export function ScheduleDialog({
                           <span className="flex-1 text-sm">
                             <span className="font-medium">{a.name}</span> <span className="text-ink-soft">· {PLATFORMS[a.platform].label}</span>
                           </span>
-                          {broken && <Link href="/accounts" className="text-xs font-semibold text-red-700 hover:underline">Reconnect</Link>}
-                          {!broken && a.status === "expiring" && <span className="text-xs text-warn">Reconnect soon</span>}
-                          {already && <span className="text-xs text-ink-soft">{already.status === "published" ? "Posted" : "Scheduled"}</span>}
+                          {broken && <Link href="/accounts" className="text-sm font-semibold text-bad underline">Reconnect</Link>}
+                          {!broken && a.status === "expiring" && <span className="text-sm text-warn">Reconnect soon</span>}
+                          {already && <span className="chip bg-white text-ink-soft">{already.status === "published" ? "Posted" : "Scheduled"}</span>}
                         </label>
                       </li>
                     );
@@ -137,9 +150,9 @@ export function ScheduleDialog({
               <label className="label" htmlFor="caption">Caption</label>
               <textarea id="caption" className="field min-h-28" value={caption} onChange={(e) => setCaption(e.target.value)} />
               {platforms.length > 0 && (
-                <p className="mt-1 flex flex-wrap gap-x-3 text-xs text-ink-soft">
+                <p className="mt-1.5 flex flex-wrap gap-x-3 text-sm text-ink-soft">
                   {platforms.map((p) => (
-                    <span key={p} className={caption.length > PLATFORMS[p].captionLimit ? "font-semibold text-red-700" : ""}>
+                    <span key={p} className={caption.length > PLATFORMS[p].captionLimit ? "font-semibold text-bad" : ""}>
                       {PLATFORMS[p].label} {caption.length}/{PLATFORMS[p].captionLimit}
                     </span>
                   ))}
@@ -149,31 +162,36 @@ export function ScheduleDialog({
 
             <fieldset>
               <legend className="label">When</legend>
-              <div className="mt-1 flex flex-wrap items-center gap-4 text-sm">
-                <label className="flex items-center gap-2">
-                  <input type="radio" name="when" checked={when === "now"} onChange={() => setWhen("now")} /> Now
+              <div className="mt-1 flex flex-wrap items-center gap-2 text-sm">
+                <label className={`flex min-h-11 cursor-pointer items-center gap-2 rounded-full px-4 font-medium ring-1 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-brand ${when === "now" ? "bg-ink text-white ring-ink" : "ring-line hover:bg-paper"}`}>
+                  <input type="radio" name="when" className="sr-only" checked={when === "now"} onChange={() => setWhen("now")} /> Now
                 </label>
-                <label className="flex items-center gap-2">
-                  <input type="radio" name="when" checked={when === "later"} onChange={() => setWhen("later")} /> Later
+                <label className={`flex min-h-11 cursor-pointer items-center gap-2 rounded-full px-4 font-medium ring-1 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-brand ${when === "later" ? "bg-ink text-white ring-ink" : "ring-line hover:bg-paper"}`}>
+                  <input type="radio" name="when" className="sr-only" checked={when === "later"} onChange={() => setWhen("later")} />
+                  <CalendarClock className="size-4" aria-hidden /> Later
                 </label>
                 {when === "later" && (
-                  <input type="datetime-local" className="field w-auto" value={at} min={localInput(new Date())} onChange={(e) => setAt(e.target.value)} aria-label="Date and time" />
+                  <input type="datetime-local" className="field sm:w-auto" value={at} min={localInput(new Date())} onChange={(e) => setAt(e.target.value)} aria-label="Date and time" />
                 )}
               </div>
-              {when === "later" && <p className="mt-1 text-xs text-ink-soft">Your time zone: {zone}</p>}
+              {when === "later" && <p className="mt-1.5 text-sm text-ink-soft">Your time zone: {zone}</p>}
             </fieldset>
 
             {(problems.length > 0 || error) && (
-              <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800 ring-1 ring-red-200">{error ?? problems.join(" ")}</p>
+              <p role="alert" className="flex gap-2 rounded-2xl bg-bad/10 px-3.5 py-2.5 text-sm text-bad ring-1 ring-bad/20">
+                <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden />
+                {error ?? problems.join(" ")}
+              </p>
             )}
 
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <button type="button" className="text-sm font-semibold text-brand hover:underline" onClick={() => setPhone(true)}>
+            <div className="flex flex-col-reverse gap-3 border-t border-line pt-4 sm:flex-row sm:items-center sm:justify-between">
+              <button type="button" className="inline-flex min-h-11 items-center justify-center gap-1.5 text-sm font-semibold text-brand hover:underline" onClick={() => setPhone(true)}>
+                <Smartphone className="size-4" aria-hidden />
                 Send to my phone instead
               </button>
               <button
                 type="button"
-                className="btn-primary"
+                className="btn-primary w-full sm:w-auto"
                 disabled={busy || selected.length === 0 || problems.length > 0 || !caption.trim() || (when === "later" && !at)}
                 onClick={submit}
               >

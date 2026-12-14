@@ -1,20 +1,22 @@
 import { desc, eq } from "drizzle-orm";
 import type { Metadata } from "next";
+import { AlertTriangle, Bell, CheckCircle2, Clock, Info, XCircle } from "lucide-react";
 import Link from "next/link";
 import { db } from "@/db";
 import { notifications } from "@/db/schema";
 import { AppHeader } from "@/components/app-header";
 import { MarkRead } from "@/components/mark-read";
+import { EmptyState, PageHeader } from "@/components/page-header";
 import { requireUser } from "@/lib/auth";
 import { creditBalance } from "@/lib/credits";
 
 export const metadata: Metadata = { title: "Notifications" };
 
-const TONE: Record<string, string> = {
-  post_failed: "bg-red-500",
-  account_reconnect: "bg-red-500",
-  account_expiring: "bg-amber-500",
-  post_published: "bg-emerald-500",
+const TONE: Record<string, [string, typeof Info]> = {
+  post_failed: ["bg-bad/10 text-bad", XCircle],
+  account_reconnect: ["bg-bad/10 text-bad", AlertTriangle],
+  account_expiring: ["bg-warn/10 text-warn", Clock],
+  post_published: ["bg-ok/10 text-ok", CheckCircle2],
 };
 
 export default async function Notifications() {
@@ -29,24 +31,36 @@ export default async function Notifications() {
       <AppHeader minutesLeft={Math.floor(balance / 60)} />
       <MarkRead unread={unread} />
       <main className="mx-auto w-full max-w-3xl flex-1 px-5 py-10">
-        <h1 className="font-display text-3xl font-extrabold tracking-tight">Notifications</h1>
-        {rows.length === 0 && <p className="card p-4 mt-6 text-sm text-ink-soft">Nothing yet. We&apos;ll tell you here when posts go out or need a hand.</p>}
-        <ul className="mt-6 space-y-2">
+        <PageHeader title="Notifications" intro={unread > 0 ? `${unread} new` : "You're all caught up."} />
+        {rows.length === 0 && (
+          <div className="mt-8">
+            <EmptyState icon={<Bell className="size-6" />} title="Nothing yet">
+              We&apos;ll tell you here when posts go out or need a hand.
+            </EmptyState>
+          </div>
+        )}
+        <ul className="mt-8 space-y-2.5">
           {rows.map((n) => {
             const external = n.link?.startsWith("http");
+            const [tone, Icon] = TONE[n.kind] ?? ["bg-paper text-ink-soft", Info];
             const inner = (
               <>
-                <span className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${TONE[n.kind] ?? "bg-line"}`} aria-hidden />
+                <span className={`grid size-10 shrink-0 place-items-center rounded-xl ${tone}`} aria-hidden>
+                  <Icon className="size-5" />
+                </span>
                 <span className="min-w-0 flex-1">
-                  <span className={`block text-sm ${n.readAt ? "" : "font-semibold"}`}>{n.title}</span>
+                  <span className={`flex items-center gap-2 text-base ${n.readAt ? "font-medium" : "font-semibold"}`}>
+                    {n.title}
+                    {!n.readAt && <span className="size-2 rounded-full bg-brand" aria-label="New" />}
+                  </span>
                   <span className="block text-sm text-ink-soft">{n.body}</span>
-                  <span className="mt-1 block text-xs text-ink-soft">
+                  <span className="mt-1.5 block text-sm text-ink-soft">
                     {n.createdAt.toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "UTC" })} UTC
                   </span>
                 </span>
               </>
             );
-            const cls = "card p-4 flex gap-3 hover:ring-ink/30";
+            const cls = `card flex gap-3.5 p-4 ${n.link ? "tile" : ""} ${n.readAt ? "" : "ring-1 ring-brand/20"}`;
             return (
               <li key={n.id}>
                 {n.link ? (

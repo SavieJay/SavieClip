@@ -39,7 +39,7 @@ export function CheckoutButton({
       <button type="button" className={className} onClick={go} disabled={busy}>
         {busy ? "Opening checkout…" : children}
       </button>
-      {error && <p className="mt-2 text-xs text-red-700" role="alert">{error}</p>}
+      {error && <p className="mt-2 text-sm text-bad" role="alert">{error}</p>}
     </>
   );
 }
