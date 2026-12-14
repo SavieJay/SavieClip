@@ -5,6 +5,7 @@ import Link from "next/link";
 import { db } from "@/db";
 import { posts, profiles, projects, socialAccounts } from "@/db/schema";
 import { AppHeader } from "@/components/app-header";
+import { CountUp } from "@/components/count-up";
 import { NewProject } from "@/components/new-project";
 import { uploadsOpen } from "@/lib/env";
 import { StatusBadge } from "@/components/status-badge";
@@ -141,7 +142,7 @@ function Stat({
     <Link href={href} className={`flex flex-col gap-3 p-4 md:p-5 ${styles[tone]}`}>
       <Icon className={`size-5 ${tone === "dark" ? "text-glow" : tone === "warn" ? "" : "text-brand"}`} strokeWidth={1.75} aria-hidden />
       <span>
-        <span className="block font-display text-3xl font-bold leading-none">{value}</span>
+        <span className="block font-display text-3xl font-bold leading-none">{typeof value === "number" ? <CountUp value={value} /> : value}</span>
         <span className={`mt-1 block text-sm ${tone === "dark" ? "text-white/75" : tone === "warn" ? "" : "text-ink-soft"}`}>{label}</span>
       </span>
     </Link>

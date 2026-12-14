@@ -49,6 +49,7 @@ body {
   *::before,
   *::after {
     animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
@@ -125,3 +126,69 @@ body {
     padding-bottom: calc(4.5rem + env(safe-area-inset-bottom));
   }
 }
+
+/* ---------- Motion ----------
+   Light, CSS-only motion (cheap on mid-range phones). The reduced-motion rule above turns all of it off:
+   animations then finish at once, so nothing is ever left hidden. */
+@keyframes rise {
+  from { opacity: 0; transform: translateY(14px); filter: blur(6px); }
+  to { opacity: 1; transform: none; filter: none; }
+}
+@keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+
+/* Page entrance: the main column's blocks rise in one after another. */
+main > *, main > div > * {
+  animation: rise 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+main > :nth-child(2), main > div > :nth-child(2) { animation-delay: 70ms; }
+main > :nth-child(3), main > div > :nth-child(3) { animation-delay: 140ms; }
+main > :nth-child(4), main > div > :nth-child(4) { animation-delay: 210ms; }
+main > :nth-child(n + 5), main > div > :nth-child(n + 5) { animation-delay: 280ms; }
+
+/* Grids of cards (projects, clips, plans, stats) cascade in. */
+:where(.grid, ul) > :where(.card, li) { animation: rise 0.55s cubic-bezier(0.22, 1, 0.36, 1) both; }
+:where(.grid, ul) > :where(.card, li):nth-child(2) { animation-delay: 60ms; }
+:where(.grid, ul) > :where(.card, li):nth-child(3) { animation-delay: 120ms; }
+:where(.grid, ul) > :where(.card, li):nth-child(4) { animation-delay: 180ms; }
+:where(.grid, ul) > :where(.card, li):nth-child(n + 5) { animation-delay: 240ms; }
+
+/* Landing page sections reveal as they scroll into view (browsers without support just show them). */
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    main > section ~ section {
+      animation: rise linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 40%;
+    }
+  }
+}
+
+/* Tactile buttons: lift on hover, press down on tap. */
+:where(.btn, [class*="btn-"]) {
+  transition: background-color 0.2s, color 0.2s, box-shadow 0.25s, transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+}
+:where(.btn-primary):hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 8px 22px rgb(201 58 23 / 0.28); }
+:where(.btn, [class*="btn-"]):active:not(:disabled) { transform: translateY(0) scale(0.97); transition-duration: 0.08s; }
+
+/* Cards that are links lift towards the pointer. */
+a.card, a:has(> .card), li > a.flex, a.group {
+  transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.3s;
+}
+a.card:hover, a:has(> .card):hover, li > a.flex:hover, a.group:hover { transform: translateY(-3px); box-shadow: var(--shadow-lift); }
+
+/* Videos and images fade in instead of popping. */
+video, main img { animation: fade-in 0.5s ease-out both; }
+
+/* "Working on it" text gets a soft moving sheen (status lines, "Making a preview…"). */
+.sheen {
+  background: linear-gradient(90deg, currentColor 40%, color-mix(in srgb, currentColor 35%, white) 50%, currentColor 60%);
+  background-size: 200% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: shimmer 2.2s linear infinite;
+}
+
+/* Dialogs and popovers ease in. */
+dialog[open], [role="dialog"] { animation: rise 0.35s cubic-bezier(0.22, 1, 0.36, 1) both; }

@@ -211,7 +211,7 @@ function Processing({ detail, status, imported }: { detail: string | null; statu
           </li>
         ))}
       </ol>
-      <p className="mt-4 text-sm text-ink-soft">{detail ?? "Working on it…"}</p>
+      <p className="mt-4 text-sm text-ink-soft"><span className="sheen">{detail ?? "Working on it…"}</span></p>
       <p className="mt-1 text-sm text-ink-soft">
         You can leave this page. A one-hour video usually takes a few minutes.
       </p>
@@ -301,7 +301,7 @@ function ClipCard({
           <video src={clip.previewUrl} controls playsInline preload="metadata" className="h-full w-full object-contain" />
         ) : (
           <div className="grid h-full place-items-center px-6 text-center text-sm text-white/60">
-            {clip.previewStatus === "failed" ? "Preview couldn't be made." : "Making a preview…"}
+            {clip.previewStatus === "failed" ? "Preview couldn't be made." : <span className="sheen">Making a preview…</span>}
           </div>
         )}
         <span className="chip absolute left-3 top-3 bg-black/60 text-white">{fmt(length)}</span>
