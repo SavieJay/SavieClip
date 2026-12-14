@@ -159,6 +159,8 @@ export const transcripts = pgTable("transcripts", {
   words: jsonb("words").$type<Word[]>().notNull(),
   /** Sentences built from the words; clips always start and end on these. */
   sentences: jsonb("sentences").$type<Sentence[]>().notNull(),
+  /** Set when the user has corrected the words by hand. */
+  editedAt: timestamp("edited_at", { withTimezone: true }),
   createdAt: createdAt(),
 });
 
@@ -191,11 +193,42 @@ export const clips = pgTable(
     deleted: boolean("deleted").notNull().default(false),
     previewKey: text("preview_key"),
     previewStatus: text("preview_status").$type<RenderStatus>().notNull().default("pending"),
+    /**
+     * Bumped by anything that changes how the clip looks (trim, framing, caption edits, brand kit).
+     * A preview render only publishes if the revision it started from is still current.
+     */
+    previewRev: integer("preview_rev").notNull().default(0),
+    /** Who stays in frame: the user's choice. "auto" lets the worker decide per output shape. */
+    framingMode: text("framing_mode").$type<FramingMode>().notNull().default("auto"),
+    /** With framingMode "person": where the chosen person sits, as a fraction of the frame width. */
+    framingPersonCx: real("framing_person_cx"),
+    /** Faces found in the clip (written by the worker). */
+    framing: jsonb("framing").$type<FramingAnalysis>(),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
   (t) => [index("clips_project_idx").on(t.projectId, t.rank)],
 );
+
+export type FramingMode = "auto" | "center" | "fit" | "split" | "person";
+
+export type FramingPerson = {
+  id: number;
+  cx: number;
+  cy: number;
+  h: number;
+  presence: number;
+  bestT: number;
+  thumbKey: string | null;
+};
+
+export type FramingAnalysis = {
+  version: number;
+  range: [number, number];
+  size: [number, number];
+  samples: number;
+  people: FramingPerson[];
+};
 
 export type ExportStatus = "queued" | "rendering" | "done" | "failed";
 
@@ -213,6 +246,8 @@ export const exportsTable = pgTable(
     aspect: text("aspect").notNull().default("9:16"),
     captionStyle: text("caption_style").notNull().default("bold"),
     watermark: boolean("watermark").notNull().default(true),
+    /** The framing the worker actually used ("follow", "split", "fit" or "center"). */
+    framing: text("framing"),
     status: text("status").$type<ExportStatus>().notNull().default("queued"),
     outputKey: text("output_key"),
     /** Seconds of export allowance charged. Refunded automatically if the export fails. */
@@ -223,6 +258,28 @@ export const exportsTable = pgTable(
   },
   (t) => [index("exports_clip_idx").on(t.clipId), index("exports_user_idx").on(t.userId)],
 );
+
+export type LogoPosition = "top-left" | "top-right" | "bottom-left" | "bottom-right";
+
+/** A user's look for every clip: captions, logo and an end card. */
+export const brandKits = pgTable("brand_kits", {
+  userId: text("user_id")
+    .primaryKey()
+    .references(() => users.id, { onDelete: "cascade" }),
+  font: text("font").notNull().default("inter"),
+  captionStyle: text("caption_style").notNull().default("bold"),
+  captionPosition: text("caption_position").$type<"lower" | "middle">().notNull().default("lower"),
+  /** #RRGGBB, or null for the caption style's own colours. */
+  textColor: text("text_color"),
+  highlightColor: text("highlight_color"),
+  logoKey: text("logo_key"),
+  logoPosition: text("logo_position").$type<LogoPosition>().notNull().default("top-left"),
+  logoSize: text("logo_size").$type<"small" | "medium" | "large">().notNull().default("medium"),
+  /** Shown for the last 3 seconds of every clip, e.g. "Join us Sundays 9am · @gracechurch". */
+  endCardText: text("end_card_text").notNull().default(""),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+});
 
 /**
  * Export allowance in seconds. The balance is the sum of `delta`.

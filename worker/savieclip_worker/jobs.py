@@ -15,7 +15,8 @@ from .config import settings
 from .errors import UserFacingError
 from .media import extract_audio, probe
 from .picking import Pick, pick_clips
-from .render import RenderSpec, render_clip
+from .framing import Analysis, Plan, analyse, plan_for, thumbnail
+from .render import Brand, RenderSpec, clip_range, render_clip
 from .sentences import build_sentences
 from .transcribe import get_transcriber
 
@@ -157,13 +158,106 @@ def pick_clips_job(ctx: Context, payload: dict[str, Any]) -> None:
     _set_project(conn, pid, status_detail=detail)
 
 
-def _render(ctx: Context, clip: dict[str, Any], spec: RenderSpec, key: str) -> None:
+def _clip(conn: psycopg.Connection, clip_id: str) -> dict[str, Any]:
+    clip = conn.execute("select * from clips where id = %s", (clip_id,)).fetchone()
+    if clip is None:
+        raise UserFacingError("This clip no longer exists.")
+    return clip
+
+
+def _clip_prefix(project: dict[str, Any], clip: dict[str, Any]) -> str:
+    return f"users/{project['user_id']}/projects/{project['id']}/clips/{clip['id']}"
+
+
+def _analysis(
+    ctx: Context, clip: dict[str, Any], project: dict[str, Any], source: Path, workdir: Path
+) -> Analysis | None:
+    """Faces in the clip, from the stored analysis when it covers exactly this clip, else worked out now."""
+    if project["width"] is None or project["height"] is None:
+        return None
+    start, end = clip_range(clip["start_sec"], clip["end_sec"], project["duration_sec"])
+    stored = clip.get("framing")
+    if stored and stored.get("version") == 1 and stored["range"] == [round(start, 3), round(end, 3)]:
+        return Analysis.from_json(stored)
+    try:
+        analysis = analyse(source, start, end, project["width"], project["height"])
+    except Exception:  # framing is a nicety: never fail a render because face detection did
+        log.exception("face analysis failed for clip %s", clip["id"])
+        return None
+    ctx.progress()
+    prefix = _clip_prefix(project, clip)
+    for person in analysis.people:
+        try:
+            thumb = thumbnail(source, analysis, person, workdir / f"person-{person.id}.jpg")
+            key = f"{prefix}/people-{round(start * 1000)}-{person.id}.jpg"
+            storage.put(thumb, key, "image/jpeg")
+            person.thumb_key = key
+        except Exception:
+            log.exception("thumbnail failed for clip %s person %s", clip["id"], person.id)
+    # Only store it if the clip still has the bounds it was worked out for.
+    conn = ctx.conn
+    conn.execute(
+        "update clips set framing = %s where id = %s and start_sec = %s and end_sec = %s",
+        (db.to_json(analysis.to_json()), clip["id"], clip["start_sec"], clip["end_sec"]),
+    )
+    return analysis
+
+
+def _brand(conn: psycopg.Connection, user_id: str, workdir: Path) -> tuple[Brand, str | None]:
+    """The user's brand kit (and their preferred caption style), with the logo fetched locally."""
+    row = conn.execute("select * from brand_kits where user_id = %s", (user_id,)).fetchone()
+    if row is None:
+        return Brand(), None
+    logo = None
+    if row["logo_key"]:
+        try:
+            logo = storage.fetch(row["logo_key"], workdir)
+        except Exception:
+            log.exception("could not fetch logo %s", row["logo_key"])
+    brand = Brand(
+        font=row["font"],
+        text_color=row["text_color"],
+        highlight_color=row["highlight_color"],
+        caption_position=row["caption_position"],
+        logo_path=logo,
+        logo_position=row["logo_position"],
+        logo_size=row["logo_size"],
+        end_card=row["end_card_text"],
+    )
+    return brand, row["caption_style"]
+
+
+def _render(
+    ctx: Context,
+    clip: dict[str, Any],
+    *,
+    key: str,
+    aspect: str,
+    short_side: int,
+    crf: int,
+    caption_style: str | None,
+    watermark: bool,
+) -> Plan:
     conn = ctx.conn
     project = _project(conn, str(clip["project_id"]))
     words = conn.execute("select words from transcripts where project_id = %s", (project["id"],)).fetchone()["words"]
     with tempfile.TemporaryDirectory(prefix="savieclip-") as tmp:
         workdir = Path(tmp)
         source = storage.fetch(project["source_key"], workdir)
+        analysis = _analysis(ctx, clip, project, source, workdir)
+        plan = plan_for(analysis, aspect, clip["framing_mode"], clip["framing_person_cx"])
+        brand, brand_style = _brand(conn, project["user_id"], workdir)
+        spec = RenderSpec(
+            start=clip["start_sec"],
+            end=clip["end_sec"],
+            aspect=aspect,
+            short_side=short_side,
+            crf=crf,
+            caption_style=caption_style or brand_style or "bold",
+            watermark=watermark,
+            plan=plan,
+            brand=brand,
+        )
         out = render_clip(
             source,
             workdir / "out.mp4",
@@ -173,32 +267,30 @@ def _render(ctx: Context, clip: dict[str, Any], spec: RenderSpec, key: str) -> N
             src_h=project["height"],
             duration=project["duration_sec"],
             workdir=workdir,
+            analysis=analysis,
         )
         storage.put(out, key)
-
-
-def _clip(conn: psycopg.Connection, clip_id: str) -> dict[str, Any]:
-    clip = conn.execute("select * from clips where id = %s", (clip_id,)).fetchone()
-    if clip is None:
-        raise UserFacingError("This clip no longer exists.")
-    return clip
+    return plan
 
 
 def render_preview(ctx: Context, payload: dict[str, Any]) -> None:
     """A light 360p preview: cheap to make and cheap on mobile data to watch."""
     conn = ctx.conn
     clip = _clip(conn, payload["clipId"])
-    conn.execute("update clips set preview_status = 'rendering', updated_at = now() where id = %s", (clip["id"],))
+    rev = clip["preview_rev"]
+    conn.execute(
+        "update clips set preview_status = 'rendering', updated_at = now() where id = %s and preview_rev = %s",
+        (clip["id"], rev),
+    )
     project = _project(conn, str(clip["project_id"]))
-    # The key includes the clip's current bounds so a re-trimmed clip never shows a stale cached preview.
-    key = f"users/{project['user_id']}/projects/{project['id']}/clips/{clip['id']}/preview-{clip['start_sentence']}-{clip['end_sentence']}.mp4"
-    spec = RenderSpec(start=clip["start_sec"], end=clip["end_sec"], short_side=360, crf=28)
-    _render(ctx, clip, spec, key)
-    # Only publish this preview if the clip wasn't re-trimmed while it rendered.
+    # The key includes the revision so a changed clip never shows a stale cached preview.
+    key = f"{_clip_prefix(project, clip)}/preview-r{rev}.mp4"
+    _render(ctx, clip, key=key, aspect="9:16", short_side=360, crf=28, caption_style=None, watermark=False)
+    # Only publish if nothing changed the clip while it rendered; a newer job is on its way otherwise.
     conn.execute(
         """update clips set preview_status = 'ready', preview_key = %s, updated_at = now()
-           where id = %s and start_sentence = %s and end_sentence = %s""",
-        (key, clip["id"], clip["start_sentence"], clip["end_sentence"]),
+           where id = %s and preview_rev = %s""",
+        (key, clip["id"], rev),
     )
 
 
@@ -211,16 +303,14 @@ def render_export(ctx: Context, payload: dict[str, Any]) -> None:
     clip = _clip(conn, str(export["clip_id"]))
     project = _project(conn, str(clip["project_id"]))
     key = f"users/{project['user_id']}/projects/{project['id']}/exports/{export['id']}.mp4"
-    spec = RenderSpec(
-        start=clip["start_sec"],
-        end=clip["end_sec"],
-        aspect=export["aspect"],
-        short_side=1080,
-        caption_style=export["caption_style"],
-        watermark=export["watermark"],
+    plan = _render(
+        ctx, clip, key=key, aspect=export["aspect"], short_side=1080, crf=20,
+        caption_style=export["caption_style"], watermark=export["watermark"],
     )
-    _render(ctx, clip, spec, key)
-    conn.execute("update exports set status = 'done', output_key = %s, error = null, updated_at = now() where id = %s", (key, export["id"]))
+    conn.execute(
+        "update exports set status = 'done', output_key = %s, framing = %s, error = null, updated_at = now() where id = %s",
+        (key, plan.mode, export["id"]),
+    )
 
 
 # ---------------------------------------------------------------------------

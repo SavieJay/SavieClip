@@ -133,3 +133,89 @@ def test_bad_upload_fails_without_retry(env):
     assert "couldn't read this file" in project["error"]
     job = conn.execute("select attempts, status from jobs where payload->>'projectId' = %s", (str(pid),)).fetchone()
     assert job == {"attempts": 1, "status": "failed"}
+
+
+def test_framing_brand_kit_and_stale_previews(env, monkeypatch):
+    from savieclip_worker import db, jobs, main
+    from test_framing import make_video as face_video
+
+    conn = db.connect()
+    user_id = "u_" + uuid.uuid4().hex[:8]
+    conn.execute("insert into users (id, name, email) values (%s, 'Test', %s)", (user_id, f"{user_id}@example.com"))
+    conn.execute("insert into profiles (user_id) values (%s)", (user_id,))
+    key = f"users/{user_id}/projects/p3/source.mp4"
+    src = env / key
+    src.parent.mkdir(parents=True)
+    # A speaker walking back and forth for a minute.
+    face_video(src.parent, "source.mp4", ["x='40+(W-w-80)*(0.5+0.5*sin(t/4))':y=140"], seconds=60)
+    pid = conn.execute(
+        """insert into projects (user_id, title, status, source_key, source_filename, source_size, content_type)
+           values (%s, 'Walk', 'queued', %s, 'walk.mp4', %s, 'sermon') returning id""",
+        (user_id, key, src.stat().st_size),
+    ).fetchone()["id"]
+    db.enqueue(conn, "process_project", {"projectId": str(pid)})
+    while main.run_one(conn):
+        pass
+
+    clip = conn.execute("select * from clips where project_id = %s order by rank limit 1", (pid,)).fetchone()
+    assert clip["preview_status"] == "ready"
+    framing = clip["framing"]
+    assert framing and len(framing["people"]) == 1
+    assert (env / framing["people"][0]["thumbKey"]).stat().st_size > 1000
+
+    # A brand kit with a logo and an end card; then the user picks "whole frame".
+    logo_key = f"users/{user_id}/brand/logo.png"
+    (env / logo_key).parent.mkdir(parents=True)
+    subprocess.run(["ffmpeg", "-y", "-v", "error", "-f", "lavfi", "-i", "color=c=red:s=200x80", "-frames:v", "1",
+                    str(env / logo_key)], check=True)
+    conn.execute(
+        """insert into brand_kits (user_id, font, caption_style, logo_key, logo_position, end_card_text)
+           values (%s, 'anton', 'clean', %s, 'top-right', 'See you Sunday')""",
+        (user_id, logo_key),
+    )
+
+    # Something changes the clip while its preview renders: that render must not be published.
+    real_render = jobs.render_clip
+
+    def render_and_change(*args, **kwargs):
+        out = real_render(*args, **kwargs)
+        conn.execute("update clips set preview_rev = preview_rev + 1 where id = %s", (clip["id"],))
+        return out
+
+    conn.execute("update clips set framing_mode = 'fit', preview_rev = preview_rev + 1 where id = %s", (clip["id"],))
+    db.enqueue(conn, "render_preview", {"clipId": str(clip["id"])})
+    monkeypatch.setattr(jobs, "render_clip", render_and_change)
+    assert main.run_one(conn)
+    monkeypatch.setattr(jobs, "render_clip", real_render)
+    stale = conn.execute("select preview_key, preview_rev from clips where id = %s", (clip["id"],)).fetchone()
+    assert stale["preview_key"] == clip["preview_key"], "a stale render must not replace the preview"
+
+    db.enqueue(conn, "render_preview", {"clipId": str(clip["id"])})
+    while main.run_one(conn):
+        pass
+    fresh = conn.execute("select preview_key, preview_status from clips where id = %s", (clip["id"],)).fetchone()
+    assert fresh["preview_status"] == "ready"
+    assert fresh["preview_key"].endswith(f"preview-r{stale['preview_rev']}.mp4")
+
+    # The logo sits top-right in the new preview.
+    frame = env / "frame.png"
+    subprocess.run(["ffmpeg", "-y", "-v", "error", "-ss", "1", "-i", str(env / fresh["preview_key"]), "-frames:v", "1",
+                    str(frame)], check=True)
+    import cv2
+
+    img = cv2.imread(str(frame))
+    b, g, r = (int(v) for v in img[22, img.shape[1] - 22])
+    assert r > 180 and g < 80 and b < 80
+
+    # Exports record which framing they used.
+    eid = conn.execute(
+        """insert into exports (clip_id, user_id, aspect, caption_style, watermark, credits_charged)
+           values (%s, %s, '1:1', 'none', false, 0) returning id""",
+        (clip["id"], user_id),
+    ).fetchone()["id"]
+    db.enqueue(conn, "render_export", {"exportId": str(eid)})
+    while main.run_one(conn):
+        pass
+    export = conn.execute("select status, framing, error from exports where id = %s", (eid,)).fetchone()
+    assert export["status"] == "done", export["error"]
+    assert export["framing"] == "fit"

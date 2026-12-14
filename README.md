@@ -5,7 +5,7 @@ Turn long videos (sermons, podcasts, livestreams, lectures) into short vertical 
 - [`docs/research.md`](docs/research.md): what LyrClip offers and what users of AI clipping tools complain about, with sources.
 - [`docs/product-spec.md`](docs/product-spec.md): the full feature list, how SavieClip fixes each complaint, and the build order.
 
-## What's built (stage 1: the core loop)
+## What's built (stages 1 and 2: the core loop and the editor)
 
 Sign up → upload → transcribe → AI picks clips with reasons → preview → trim → export with karaoke captions → download.
 
@@ -23,8 +23,12 @@ Sign up → upload → transcribe → AI picks clips with reasons → preview �
 | Pay on export; failed exports refunded automatically and only once | ✅ |
 | Naira and dollar pricing (naira for Nigerian visitors) | ✅ display; payments not wired yet |
 | Settings: words to get right, default language, currency | ✅ |
-| Face-tracking reframe | ⏳ stage 2 (centre crop for now) |
-| Brand kit, scripture cards, chapters, approval queue | ⏳ stages 2 and 5 |
+| Face-tracked framing: follows the speaker, split screen for two people, whole frame over blur for groups | ✅ runs on CPU, no key needed |
+| Choose who stays in frame for each clip (people shown as thumbnails) | ✅ |
+| Brand kit: caption font, colours and position, logo, end card, with a live preview | ✅ |
+| Caption editor: fix a sentence once and every clip using it updates; corrections can join your word list | ✅ |
+| "No captions" option | ✅ |
+| Scripture cards, chapters, approval queue | ⏳ stage 5 |
 | Paystack + Stripe billing, one-click cancel | ⏳ stage 3 |
 | Scheduling and posting to social platforms | ⏳ stage 4 |
 | Chrome extension, YouTube import | ⏳ stage 6 |
@@ -39,6 +43,12 @@ scripts/  dev.sh (runs both) and e2e-smoke.mjs (browser test of the whole flow).
 ```
 
 Videos go straight from the browser to storage (Cloudflare R2 in production) with signed URLs, so they never pass through the web server.
+
+**Framing.** When a preview is made, the worker samples the clip four times a second, finds faces with the YuNet model (OpenCV, CPU), joins them into people and stores the result on the clip. Each render then chooses a layout for its shape: follow one speaker with a calm camera (it only moves when they near the edge of the shot), split the screen for two people far apart, show the whole frame over a blurred copy for a group, or centre when nobody is found. The user can override this per clip.
+
+**Previews stay current.** Anything that changes how a clip looks (trim, framing, a caption fix, the brand kit) bumps the clip's preview revision and queues a new preview; a render only publishes if its revision is still the latest.
+
+**Bundled assets** (in `worker/savieclip_worker/`): caption fonts under the SIL Open Font License (`fonts/`), all checked for Yoruba, Igbo and Hausa letters; the YuNet face model under the MIT licence (`models/`). The test face in `worker/tests/fixtures/` is a public-domain NASA photo.
 
 ## Running it locally
 

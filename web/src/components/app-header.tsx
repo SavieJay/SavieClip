@@ -10,6 +10,7 @@ export function AppHeader({ minutesLeft }: { minutesLeft?: number }) {
           <Logo />
           <nav className="hidden gap-5 text-sm text-ink-soft sm:flex">
             <Link href="/dashboard" className="hover:text-ink">Projects</Link>
+            <Link href="/brand" className="hover:text-ink">Brand</Link>
             <Link href="/pricing" className="hover:text-ink">Pricing</Link>
             <Link href="/settings" className="hover:text-ink">Settings</Link>
           </nav>

@@ -8,8 +8,10 @@ import {
   AbortMultipartUploadCommand,
   CompleteMultipartUploadCommand,
   CreateMultipartUploadCommand,
+  DeleteObjectCommand,
   GetObjectCommand,
   ListPartsCommand,
+  PutObjectCommand,
   S3Client,
   UploadPartCommand,
 } from "@aws-sdk/client-s3";
@@ -30,6 +32,9 @@ export interface Storage {
   listParts(key: string, uploadId: string): Promise<UploadedPart[]>;
   completeMultipart(key: string, uploadId: string, parts: { partNumber: number; etag: string }[]): Promise<void>;
   abortMultipart(key: string, uploadId: string): Promise<void>;
+  /** Stores a small file the app server already holds (a logo, not a video). */
+  putObject(key: string, body: Uint8Array, contentType: string): Promise<void>;
+  deleteObject(key: string): Promise<void>;
   /** A time-limited link to read a file. `downloadName` makes browsers save it instead of playing it. */
   readUrl(key: string, opts?: { downloadName?: string }): Promise<string>;
 }
@@ -138,6 +143,15 @@ const localStorage: Storage = {
   async abortMultipart(_key, uploadId) {
     await rm(partsDir(uploadId), { recursive: true, force: true });
   },
+  async putObject(key, body) {
+    const dest = localPath(key);
+    await mkdir(path.dirname(dest), { recursive: true });
+    const { writeFile } = await import("node:fs/promises");
+    await writeFile(dest, body);
+  },
+  async deleteObject(key) {
+    await rm(localPath(key), { force: true });
+  },
   async readUrl(key, opts) {
     const fields: Record<string, string> = { key };
     if (opts?.downloadName) fields.dl = opts.downloadName;
@@ -197,6 +211,12 @@ function s3Storage(): Storage {
     },
     async abortMultipart(key, uploadId) {
       await client.send(new AbortMultipartUploadCommand({ Bucket, Key: key, UploadId: uploadId }));
+    },
+    async putObject(key, body, contentType) {
+      await client.send(new PutObjectCommand({ Bucket, Key: key, Body: body, ContentType: contentType }));
+    },
+    async deleteObject(key) {
+      await client.send(new DeleteObjectCommand({ Bucket, Key: key }));
     },
     readUrl(key, opts) {
       return getSignedUrl(

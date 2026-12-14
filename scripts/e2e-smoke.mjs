@@ -1,7 +1,10 @@
 // End-to-end smoke test of the core loop in a real browser, against a running app and worker.
 // Usage: node scripts/e2e-smoke.mjs path/to/test-video.mp4 [output-dir]
-// Make a test video with:
-//   ffmpeg -f lavfi -i testsrc2=size=1280x720:duration=200 -f lavfi -i sine=duration=200 -shortest test.mp4
+// Make a test video with a face walking across the frame (the fixture is public domain):
+//   ffmpeg -f lavfi -i color=c=0x6a7f8f:s=1280x720:r=25:d=200 -loop 1 -i worker/tests/fixtures/face.jpg \
+//     -f lavfi -i sine=duration=200 -filter_complex "[1:v]scale=-1:230[f];[0:v][f]overlay=x='40+(W-w-80)*(0.5+0.5*sin(t/6))':y=140" \
+//     -t 200 -c:v libx264 -preset veryfast -pix_fmt yuv420p -c:a aac test.mp4
+import { execFileSync } from "node:child_process";
 import { createRequire } from "node:module";
 const { chromium } = createRequire(import.meta.url)("playwright");
 
@@ -37,6 +40,7 @@ await page.screenshot({ path: `${OUT}/02-dashboard.png`, fullPage: true });
 await page.click("button:has-text('Upload and find clips')");
 await page.waitForURL("**/projects/**", { timeout: 300_000 });
 step("uploaded → " + page.url());
+const projectUrlFromPage = page.url();
 
 await page.waitForSelector("[data-testid=clip-card]", { timeout: 300_000 });
 await page.waitForFunction(() => document.querySelectorAll("[data-testid=clip-card] video").length === document.querySelectorAll("[data-testid=clip-card]").length, null, { timeout: 300_000 });
@@ -57,8 +61,52 @@ await page.click("button:has-text('Find clips')");
 await page.waitForFunction(() => /^(Found|No) /.test(document.body.innerText.match(/(Found|No) [^\n]*seed and soil[^\n]*/)?.[0] ?? ""), null, { timeout: 120_000 });
 step("search: " + (await page.locator("text=/(Found|No) .*seed and soil/").first().textContent()));
 
+const previewsReady = () =>
+  page.waitForFunction(() => ![...document.querySelectorAll("[data-testid=clip-card]")].some((c) => c.textContent.includes("Making a preview")), null, { timeout: 180_000 });
+
+// Brand kit: logo, font, colours and an end card.
+const logo = `${OUT}/logo.png`;
+execFileSync("ffmpeg", ["-y", "-v", "error", "-f", "lavfi", "-i", "color=c=0xf2542d:s=240x96", "-vf",
+  "drawtext=text='GRACE':fontcolor=white:fontsize=56:x=(w-tw)/2:y=(h-th)/2", "-frames:v", "1", logo]);
+await page.goto(`${BASE}/brand`);
+await page.setInputFiles("input[type=file]", logo);
+await page.waitForSelector("text=Logo saved.");
+await page.selectOption("#font", "anton");
+await page.selectOption("#lpos", "top-right");
+await page.check("text=Use my brand colours");
+await page.fill("#end", "Join us Sundays 9am · @gracechapel");
+await page.screenshot({ path: `${OUT}/04a-brand.png`, fullPage: true });
+await page.click("button:has-text('Save brand kit')");
+await page.waitForSelector("text=/Saved\\. Your recent clips/");
+step("brand kit saved");
+
+await page.goto(projectUrlFromPage);
+await previewsReady();
+const card = page.locator("[data-testid=clip-card]").first();
+const thumbs = await card.locator("[data-testid=framing] img").count();
+step(`framing: ${thumbs} people found in clip 1`);
+await card.locator("[data-testid=framing] button:has-text('Whole frame')").click();
+await page.waitForFunction(() => document.querySelector("[data-testid=clip-card]")?.textContent?.includes("Making a preview"), null, { timeout: 10_000 }).catch(() => {});
+await previewsReady();
+await page.screenshot({ path: `${OUT}/04b-whole-frame.png`, fullPage: true });
+await card.locator("[data-testid=framing] button[aria-label='Keep person 1 in frame']").click().catch(() => step("no person thumbnail to choose"));
+await previewsReady();
+step("framing chosen");
+
+// Fix a caption once; every clip with that sentence updates.
+await card.locator("button:has-text('Fix captions')").click();
+const box = card.locator("[data-testid=caption-editor] textarea").first();
+const original = await box.inputValue();
+await box.fill(original.replace(/^\S+/, "Pastor Adéyemi:"));
+await card.locator("[data-testid=caption-editor] button:has-text('Save fix')").click();
+await page.waitForSelector("text=/Captions fixed in/");
+step("caption fix: " + (await page.locator("text=/Captions fixed in/").textContent()));
+await previewsReady();
+await card.locator("button:has-text('Read what')").click();
+step("clip text now starts: " + (await card.locator(".bg-paper p.my-1").textContent()).slice(0, 40));
+
 // Export the first clip, square with clean captions.
-await page.waitForFunction(() => !document.querySelector("[data-testid=clip-card]")?.textContent?.includes("Making a preview"), null, { timeout: 120_000 });
+await previewsReady();
 await first.locator("button:has-text('Export')").first().click();
 await first.locator("button:has-text('Square 1:1')").click();
 await first.locator("button:has-text('Clean')").click();
@@ -78,8 +126,9 @@ await page.click("button[role=radio]:has-text('Naira')");
 step("pricing naira: " + (await page.locator(".font-display.text-4xl").allTextContents()).join(" | "));
 
 await page.goto(`${BASE}/settings`);
-await page.fill("textarea", "Pastor Adeyemi Olatunji\nGrace Chapel\n\nAbeg");
+await page.fill("textarea", (await page.inputValue("textarea")) + "\nPastor Adeyemi Olatunji\nGrace Chapel\n\nAbeg");
 await page.selectOption("#currency", "NGN");
+step("word list before saving: " + JSON.stringify(await page.inputValue("textarea")));
 await page.click("button:has-text('Save settings')");
 await page.waitForSelector("text=Saved.");
 step("settings saved");

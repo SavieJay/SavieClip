@@ -25,11 +25,30 @@ class CaptionStyle:
     outline: float  # outline width as a fraction of the font size
 
 
+@dataclass(frozen=True)
+class Font:
+    id: str
+    label: str
+    family: str  # the name libass looks up in the fonts folder
+
+
+# All bundled with the worker (see fonts/README.md) and checked for Yoruba, Igbo and Hausa letters.
+FONTS: dict[str, Font] = {
+    "inter": Font("inter", "Inter", "Inter ExtraBold"),
+    "montserrat": Font("montserrat", "Montserrat", "Montserrat ExtraBold"),
+    "noto": Font("noto", "Noto Sans", "Noto Sans Bold"),
+    "anton": Font("anton", "Anton", "Anton"),
+    "fira": Font("fira", "Fira Sans", "Fira Sans ExtraBold"),
+}
+
 STYLES: dict[str, CaptionStyle] = {
     "bold": CaptionStyle("bold", "Bold", "#FFFFFF", "#FFD400", "#000000", True, False, 0.080, 0.075),
     "clean": CaptionStyle("clean", "Clean", "#FFFFFF", "#5BE3A8", "#111111", False, False, 0.066, 0.06),
     "boxed": CaptionStyle("boxed", "Boxed", "#FFFFFF", "#FF8A3D", "#101014", False, True, 0.064, 0.18),
 }
+
+
+END_CARD_SECONDS = 3.0
 
 
 def _ass_color(hex_color: str, alpha: int = 0) -> str:
@@ -80,14 +99,24 @@ def build_ass(
     style: CaptionStyle,
     font: str,
     clip_duration: float,
+    position: str = "lower",
+    text_color: str | None = None,
+    highlight_color: str | None = None,
+    end_card: str = "",
     watermark: str | None = None,
+    watermark_corner: str = "top-right",
 ) -> str:
-    """`words` are timed relative to the clip's start."""
+    """`words` are timed relative to the clip's start. Pass no words for a clip without captions."""
     vertical = height > width
     short_side = min(width, height)
     font_size = round(short_side * style.size * (1.0 if vertical else 0.8))
     outline = max(1, round(font_size * style.outline))
-    margin_v = round(height * (0.24 if vertical else 0.08))
+    middle = position == "middle"
+    margin_v = 0 if middle else round(height * (0.24 if vertical else 0.08))
+    align = 5 if middle else 2
+    text = text_color or style.text_color
+    end_size = round(short_side * 0.075)
+    mark_align = 7 if watermark_corner == "top-left" else 9
     margin_h = round(width * 0.08)
     max_chars = 18 if vertical else 32
     border_style = 3 if style.boxed else 1
@@ -104,17 +133,21 @@ def build_ass(
         "[V4+ Styles]",
         "Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, "
         "Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding",
-        f"Style: Caption,{font},{font_size},{_ass_color(style.text_color)},{_ass_color(style.text_color)},"
-        f"{_ass_color(style.outline_color)},{back},-1,0,0,0,100,100,0,0,{border_style},{outline},0,2,{margin_h},{margin_h},{margin_v},1",
+        f"Style: Caption,{font},{font_size},{_ass_color(text)},{_ass_color(text)},"
+        f"{_ass_color(style.outline_color)},{back},-1,0,0,0,100,100,0,0,{border_style},{outline},0,{align},{margin_h},{margin_h},{margin_v},1",
+        f"Style: End,{font},{end_size},{_ass_color('#FFFFFF')},{_ass_color('#FFFFFF')},{_ass_color('#000000')},"
+        f"{_ass_color('#000000', 0x60)},-1,0,0,0,100,100,0,0,3,{round(end_size * 0.45)},0,5,{margin_h},{margin_h},0,1",
         f"Style: Mark,{font},{max(14, round(short_side * 0.03))},{_ass_color('#FFFFFF', 0x40)},{_ass_color('#FFFFFF', 0x40)},"
-        f"{_ass_color('#000000', 0x80)},{_ass_color('#000000', 0xFF)},-1,0,0,0,100,100,0,0,1,1,0,9,"
+        f"{_ass_color('#000000', 0x80)},{_ass_color('#000000', 0xFF)},-1,0,0,0,100,100,0,0,1,1,0,{mark_align},"
         f"{round(width * 0.04)},{round(width * 0.04)},{round(height * 0.03)},1",
         "",
         "[Events]",
         "Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text",
     ]
 
-    highlight = _ass_color(style.highlight_color)
+    highlight = _ass_color(highlight_color or style.highlight_color)
+    # The end card takes over the last few seconds; captions stop where it starts.
+    card_start = max(0.0, clip_duration - END_CARD_SECONDS) if end_card.strip() else clip_duration
     # Enlarging the active word looks good with an outline, but splits an opaque box into pieces.
     grow = "" if style.boxed else "\\fscx108\\fscy108"
     pages = paginate(words, max_chars)
@@ -122,11 +155,11 @@ def build_ass(
         page_end = page[-1]["e"] + 0.25
         if p + 1 < len(pages):
             page_end = min(page_end, pages[p + 1][0]["s"])
-        page_end = min(page_end, clip_duration)
+        page_end = min(page_end, card_start)
         tokens = [_escape(w["w"].upper() if style.uppercase else w["w"]) for w in page]
         for k, w in enumerate(page):
             start = w["s"]
-            end = page[k + 1]["s"] if k + 1 < len(page) else page_end
+            end = min(page[k + 1]["s"] if k + 1 < len(page) else page_end, card_start)
             if end <= start:
                 continue
             parts = []
@@ -137,6 +170,10 @@ def build_ass(
                     parts.append(tok)
             lines.append(f"Dialogue: 0,{_ts(start)},{_ts(end)},Caption,,0,0,0,,{' '.join(parts)}")
 
+    if card_start < clip_duration:
+        lines.append(
+            f"Dialogue: 2,{_ts(card_start)},{_ts(clip_duration)},End,,0,0,0,,{{\\fad(250,0)}}{_escape(end_card.strip())}"
+        )
     if watermark:
         lines.append(f"Dialogue: 1,{_ts(0)},{_ts(clip_duration)},Mark,,0,0,0,,{_escape(watermark)}")
     return "\n".join(lines) + "\n"

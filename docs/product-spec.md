@@ -85,7 +85,7 @@ SavieClip has its own name, brand, design and copy. It matches LyrClip's **featu
 
 **Decided:** both audiences (churches and podcasters) from the start; prices in naira and dollars from day one.
 
-Stage 1 is built; see the status table in the main README.
+Stages 1 and 2 are built; see the status table in the main README. The brand kit is open to every plan for now; whether it becomes a paid feature is decided with billing in stage 3.
 
 1. **Core loop**: sign up → upload → transcribe → AI picks with reasons → preview → export MP4 with karaoke captions. _This is the product; everything else builds on it._
 2. **Editor**: trim to sentences, caption styles, transcript editing, brand kit, reframe and speaker choice, aspect ratios.

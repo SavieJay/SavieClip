@@ -101,6 +101,18 @@ export function ProjectView({ initial }: { initial: View }) {
                 key={clip.id}
                 clip={clip}
                 plan={view.plan}
+                defaultStyle={view.captionStyle}
+                onFraming={(framingMode, personCx) =>
+                  act(() => call(`/api/clips/${clip.id}`, "PATCH", { framingMode, personCx }))
+                }
+                onEditCaptions={(edits, remember) =>
+                  act(async () => {
+                    const r = await call(`/api/projects/${project.id}/transcript`, "PATCH", { edits, remember });
+                    const where = r.updatedClips === 1 ? "1 clip" : `${r.updatedClips} clips`;
+                    const learned = r.remembered.length ? ` Added ${r.remembered.join(", ")} to your word list.` : "";
+                    setToast(r.updatedClips ? `Captions fixed in ${where}.${learned}` : "No changes to save.");
+                  })
+                }
                 onTrim={(start, end) => act(() => call(`/api/clips/${clip.id}`, "PATCH", { start, end }))}
                 onDelete={() => act(() => call(`/api/clips/${clip.id}`, "PATCH", { deleted: true }))}
                 onExport={(aspect, captionStyle) =>
@@ -182,12 +194,18 @@ function TopicSearch({ detail, onSearch }: { projectId: string; detail: string |
 function ClipCard({
   clip,
   plan,
+  defaultStyle,
+  onFraming,
+  onEditCaptions,
   onTrim,
   onDelete,
   onExport,
 }: {
   clip: ClipView;
   plan: string;
+  defaultStyle: string;
+  onFraming: (mode: string, personCx?: number) => Promise<void>;
+  onEditCaptions: (edits: { sentence: number; text: string }[], remember: boolean) => Promise<void>;
   onTrim: (start: number, end: number) => Promise<void>;
   onDelete: () => Promise<void>;
   onExport: (aspect: string, captionStyle: string) => Promise<void>;
@@ -195,7 +213,8 @@ function ClipCard({
   const [showText, setShowText] = useState(false);
   const [exporting, setExporting] = useState(false);
   const [aspect, setAspect] = useState("9:16");
-  const [style, setStyle] = useState("bold");
+  const [style, setStyle] = useState(defaultStyle);
+  const [editing, setEditing] = useState(false);
   const [busy, setBusy] = useState(false);
   const length = clip.endSec - clip.startSec;
   const run = async (fn: () => Promise<void>) => {
@@ -249,9 +268,14 @@ function ClipCard({
           </p>
         )}
 
-        <button className="mt-3 self-start text-xs font-medium text-ink-soft underline hover:text-ink" onClick={() => setShowText(!showText)}>
-          {showText ? "Hide what's said" : "Read what's said"}
-        </button>
+        <div className="mt-3 flex gap-4">
+          <button className="text-xs font-medium text-ink-soft underline hover:text-ink" onClick={() => { setShowText(!showText); setEditing(false); }}>
+            {showText ? "Hide what's said" : "Read what's said"}
+          </button>
+          <button className="text-xs font-medium text-ink-soft underline hover:text-ink" onClick={() => { setEditing(!editing); setShowText(false); }}>
+            {editing ? "Close caption editor" : "Fix captions"}
+          </button>
+        </div>
         {showText && (
           <div className="mt-2 max-h-48 overflow-y-auto rounded-lg bg-paper p-3 text-xs leading-relaxed">
             {clip.before && <p className="text-ink-soft/60">…{clip.before}</p>}
@@ -259,6 +283,16 @@ function ClipCard({
             {clip.after && <p className="text-ink-soft/60">{clip.after}…</p>}
           </div>
         )}
+        {editing && (
+          <CaptionEditor
+            key={clip.sentences.map((x) => x.text).join("|")}
+            sentences={clip.sentences}
+            onSave={(edits, remember) => run(async () => { await onEditCaptions(edits, remember); setEditing(false); })}
+            busy={busy}
+          />
+        )}
+
+        <FramingPicker clip={clip} disabled={busy} onChoose={(mode, cx) => run(() => onFraming(mode, cx))} />
 
         <div className="mt-4 grid grid-cols-2 gap-2 text-xs">
           <TrimButton label="+ Sentence before" title={clip.before} disabled={busy || !clip.before} onClick={() => run(() => onTrim(-1, 0))} />
@@ -309,6 +343,7 @@ function ClipCard({
                 <li key={e.id} className="flex items-center justify-between gap-2 rounded-lg bg-paper px-3 py-2">
                   <span className="text-ink-soft">
                     {e.aspect} · {CAPTION_STYLES.find((s) => s.id === e.captionStyle)?.label ?? e.captionStyle}
+                    {e.framing && e.framing !== "center" && ` · ${FRAMING_LABEL[e.framing] ?? e.framing}`}
                   </span>
                   {e.status === "done" ? (
                     <a href={`/api/exports/${e.id}/download`} className="font-semibold text-brand hover:underline">Download</a>
@@ -370,5 +405,103 @@ function Choice({
         ))}
       </div>
     </fieldset>
+  );
+}
+
+const FRAMING_LABEL: Record<string, string> = { follow: "Tracked", split: "Split screen", fit: "Whole frame" };
+
+/** Who stays in frame. Auto decides per shape; the rest are the user's call. */
+function FramingPicker({ clip, disabled, onChoose }: { clip: ClipView; disabled: boolean; onChoose: (mode: string, cx?: number) => void }) {
+  const people = clip.people.filter((p) => p.thumbUrl);
+  const chosenPerson =
+    clip.framingMode === "person" && clip.framingPersonCx !== null && people.length
+      ? people.reduce((a, b) => (Math.abs(b.cx - clip.framingPersonCx!) < Math.abs(a.cx - clip.framingPersonCx!) ? b : a))
+      : null;
+  const chip = (active: boolean) =>
+    `rounded-full px-3 py-1 text-xs ring-1 transition disabled:opacity-40 ${
+      active ? "bg-ink text-white ring-ink" : "bg-white text-ink ring-line hover:ring-ink/30"
+    }`;
+  return (
+    <fieldset className="mt-4" data-testid="framing">
+      <legend className="mb-1.5 text-xs font-medium">Who&apos;s in frame</legend>
+      <div className="flex flex-wrap items-center gap-1.5">
+        <button type="button" className={chip(clip.framingMode === "auto")} disabled={disabled} onClick={() => onChoose("auto")}
+          title="Follows whoever is speaking, or picks the best layout">
+          Auto
+        </button>
+        {people.map((p, n) => (
+          <button key={p.id} type="button" disabled={disabled} onClick={() => onChoose("person", p.cx)}
+            title={`Keep person ${n + 1} in frame`} aria-label={`Keep person ${n + 1} in frame`}
+            aria-pressed={chosenPerson?.id === p.id}
+            className={`size-9 overflow-hidden rounded-full ring-2 transition disabled:opacity-40 ${
+              chosenPerson?.id === p.id ? "ring-brand" : "ring-line hover:ring-ink/30"
+            }`}>
+            {/* eslint-disable-next-line @next/next/no-img-element -- signed storage URL */}
+            <img src={p.thumbUrl!} alt="" className="size-full object-cover" />
+          </button>
+        ))}
+        {people.length >= 2 && (
+          <button type="button" className={chip(clip.framingMode === "split")} disabled={disabled} onClick={() => onChoose("split")}
+            title="Two people, one above the other (vertical clips)">
+            Split
+          </button>
+        )}
+        <button type="button" className={chip(clip.framingMode === "fit")} disabled={disabled} onClick={() => onChoose("fit")}
+          title="The whole picture over a blurred background">
+          Whole frame
+        </button>
+        <button type="button" className={chip(clip.framingMode === "center")} disabled={disabled} onClick={() => onChoose("center")}
+          title="A fixed crop from the middle">
+          Centre
+        </button>
+      </div>
+      {clip.previewStatus === "ready" && clip.people.length === 0 && clip.framingMode === "auto" && (
+        <p className="mt-1.5 text-xs text-ink-soft">No faces found, so this clip is centred.</p>
+      )}
+    </fieldset>
+  );
+}
+
+/** Fix a word once and it's fixed in every clip that uses it. */
+function CaptionEditor({
+  sentences,
+  onSave,
+  busy,
+}: {
+  sentences: { i: number; text: string }[];
+  onSave: (edits: { sentence: number; text: string }[], remember: boolean) => void;
+  busy: boolean;
+}) {
+  const [texts, setTexts] = useState(() => sentences.map((s) => s.text));
+  const [remember, setRemember] = useState(true);
+  const edits = sentences
+    .map((s, k) => ({ sentence: s.i, text: texts[k].replace(/\s+/g, " ").trim() }))
+    .filter((e, k) => e.text !== sentences[k].text);
+  const empty = texts.some((t) => !t.trim());
+  return (
+    <div className="mt-2 space-y-2 rounded-lg bg-paper p-3" data-testid="caption-editor">
+      <p className="text-xs text-ink-soft">
+        Correct names, scripture references and words in any language. The fix applies to every clip with these sentences.
+      </p>
+      {sentences.map((s, k) => (
+        <textarea
+          key={s.i}
+          aria-label={`Sentence ${k + 1}`}
+          className="field min-h-0 resize-y py-1.5 text-xs leading-relaxed"
+          rows={Math.min(4, Math.ceil(texts[k].length / 48) || 1)}
+          value={texts[k]}
+          maxLength={600}
+          onChange={(e) => setTexts(texts.map((t, j) => (j === k ? e.target.value : t)))}
+        />
+      ))}
+      <label className="flex items-center gap-2 text-xs">
+        <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} />
+        Remember corrected names and words for future uploads
+      </label>
+      {empty && <p className="text-xs text-red-700">A sentence can&apos;t be empty. Trim the clip to leave one out.</p>}
+      <button className="btn-primary btn-sm" disabled={busy || empty || edits.length === 0} onClick={() => onSave(edits, remember)}>
+        {edits.length > 1 ? `Save ${edits.length} fixes` : "Save fix"}
+      </button>
+    </div>
   );
 }

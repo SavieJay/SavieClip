@@ -4,7 +4,7 @@ import { z } from "zod";
 import { db } from "@/db";
 import { clips, transcripts } from "@/db/schema";
 import { HttpError, ownedClip, parseBody, route } from "@/lib/api";
-import { enqueue } from "@/lib/jobs";
+import { refreshPreviews } from "@/lib/previews";
 
 type Ctx = { params: Promise<{ id: string }> };
 
@@ -12,6 +12,11 @@ const MAX_SECONDS = 180;
 
 const body = z.union([
   z.object({ deleted: z.literal(true) }),
+  z.object({
+    framingMode: z.enum(["auto", "center", "fit", "split", "person"]),
+    /** With "person": where they sit across the frame (0 = left edge, 1 = right edge). */
+    personCx: z.number().min(0).max(1).optional(),
+  }),
   z.object({
     /** Move the start by whole sentences: -1 adds the sentence before, +1 drops the first sentence. */
     start: z.number().int().min(-1).max(1).default(0),
@@ -29,6 +34,18 @@ export const PATCH = route<Ctx>(async (req, user, { params }) => {
     return NextResponse.json({ ok: true });
   }
 
+  if ("framingMode" in input) {
+    if (input.framingMode === "person" && input.personCx === undefined) {
+      throw new HttpError(400, "Choose who to keep in frame.");
+    }
+    await db
+      .update(clips)
+      .set({ framingMode: input.framingMode, framingPersonCx: input.framingMode === "person" ? input.personCx : null })
+      .where(eq(clips.id, clip.id));
+    await refreshPreviews([clip.id]);
+    return NextResponse.json({ ok: true });
+  }
+
   const transcript = await db.query.transcripts.findFirst({
     where: eq(transcripts.projectId, clip.projectId),
     columns: { sentences: true },
@@ -43,10 +60,7 @@ export const PATCH = route<Ctx>(async (req, user, { params }) => {
   const endSec = sentences[endSentence].e;
   if (endSec - startSec > MAX_SECONDS) throw new HttpError(400, "Clips can be at most 3 minutes long.");
 
-  await db
-    .update(clips)
-    .set({ startSentence, endSentence, startSec, endSec, previewStatus: "pending" })
-    .where(eq(clips.id, clip.id));
-  await enqueue("render_preview", { clipId: clip.id });
+  await db.update(clips).set({ startSentence, endSentence, startSec, endSec }).where(eq(clips.id, clip.id));
+  await refreshPreviews([clip.id]);
   return NextResponse.json({ ok: true });
 });
