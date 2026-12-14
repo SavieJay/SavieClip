@@ -32,7 +32,13 @@ jobs:
             echo "::warning::Skipped: add the B2_ADMIN_KEY_ID and B2_ADMIN_APP_KEY repository secrets, then run this again."
             exit 0
           fi
-          auth=$(curl -sS --fail-with-body -u "$KEY_ID:$APP_KEY" https://api.backblazeb2.com/b2api/v3/b2_authorize_account)
+          KEY_ID=$(tr -d '[:space:]' <<<"$KEY_ID"); APP_KEY=$(tr -d '[:space:]' <<<"$APP_KEY")  # stray spaces from pasting
+          echo "keyID is ${#KEY_ID} characters, applicationKey ${#APP_KEY} (B2 keys are usually 25 and 31)"
+          auth=$(curl -sS -u "$KEY_ID:$APP_KEY" https://api.backblazeb2.com/b2api/v3/b2_authorize_account)
+          if ! jq -e .authorizationToken <<<"$auth" >/dev/null; then
+            echo "::error::Backblaze refused the key: $(jq -c '{status, code, message}' <<<"$auth" 2>/dev/null || echo "$auth" | head -c 300)"
+            exit 1
+          fi
           token=$(jq -r .authorizationToken <<<"$auth"); echo "::add-mask::$token"
           api=$(jq -r .apiInfo.storageApi.apiUrl <<<"$auth")
           account=$(jq -r .accountId <<<"$auth")
