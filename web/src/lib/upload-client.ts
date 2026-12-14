@@ -111,15 +111,17 @@ export async function uploadVideo(
   return projectId;
 }
 
-/** PUT with upload progress (fetch can't report upload progress, XHR can). Resolves to the part's ETag. */
+/**
+ * PUT with upload progress (fetch can't report upload progress, XHR can). Resolves to the part's ETag, or ""
+ * when the bucket's CORS rules hide it: the server reads the stored parts' ETags itself when finishing.
+ */
 function put(url: string, blob: Blob, onSent: (bytes: number) => void): Promise<string> {
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
     xhr.open("PUT", url);
     xhr.upload.onprogress = (e) => onSent(e.loaded);
     xhr.onload = () => {
-      const etag = xhr.getResponseHeader("ETag");
-      if (xhr.status >= 200 && xhr.status < 300 && etag) resolve(etag);
+      if (xhr.status >= 200 && xhr.status < 300) resolve(xhr.getResponseHeader("ETag") ?? "");
       else reject(new Error(`Upload part failed (${xhr.status})`));
     };
     xhr.onerror = () => reject(new Error("Network error"));

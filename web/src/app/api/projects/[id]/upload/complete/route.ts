@@ -10,7 +10,8 @@ import { storage } from "@/lib/storage";
 type Ctx = { params: Promise<{ id: string }> };
 
 const body = z.object({
-  parts: z.array(z.object({ partNumber: z.number().int().min(1), etag: z.string().min(1) })).min(1).max(10_000),
+  // The browser's ETags are optional: some buckets' CORS rules hide them. The stored parts are what count.
+  parts: z.array(z.object({ partNumber: z.number().int().min(1), etag: z.string().optional() })).min(1).max(10_000),
 });
 
 /** Joins the uploaded parts into one file and queues the video for processing. */
@@ -25,7 +26,15 @@ export const POST = route<Ctx>(async (req, user, { params }) => {
     throw new HttpError(409, "Some of the file is still missing. Keep this page open and the upload will continue.");
   }
 
-  await storage().completeMultipart(project.sourceKey, project.uploadId, parts);
+  const sent = new Set(parts.map((p) => p.partNumber));
+  if (stored.some((p) => !sent.has(p.partNumber))) {
+    throw new HttpError(409, "Some of the file is still missing. Keep this page open and the upload will continue.");
+  }
+  await storage().completeMultipart(
+    project.sourceKey,
+    project.uploadId,
+    stored.map(({ partNumber, etag }) => ({ partNumber, etag })),
+  );
   await db.transaction(async (tx) => {
     const updated = await tx
       .update(projects)
