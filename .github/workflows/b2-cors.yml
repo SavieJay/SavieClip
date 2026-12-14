@@ -1,0 +1,56 @@
+# Lets browsers upload straight to the Backblaze B2 bucket. B2's website can only set download-only CORS
+# rules, so this sets the upload rule through B2's API. Run it once (Actions → "B2 bucket CORS" → Run
+# workflow), or again if the site's address changes.
+# Needs two repository secrets from a B2 application key that can change buckets (access to all buckets):
+# B2_ADMIN_KEY_ID and B2_ADMIN_APP_KEY. The key can be deleted in B2 afterwards.
+name: B2 bucket CORS
+
+on:
+  workflow_dispatch:
+  push:
+    paths: [".github/workflows/b2-cors.yml"]
+
+permissions: {}
+
+jobs:
+  cors:
+    runs-on: ubuntu-latest
+    env:
+      BUCKET: savieclip-videos
+      ORIGIN: https://savieclip.netlify.app
+      S3_HOST: s3.us-east-005.backblazeb2.com
+    steps:
+      - name: Set the bucket's CORS rules
+        id: set
+        env:
+          KEY_ID: ${{ secrets.B2_ADMIN_KEY_ID }}
+          APP_KEY: ${{ secrets.B2_ADMIN_APP_KEY }}
+        run: |
+          set -euo pipefail
+          if [ -z "$KEY_ID" ] || [ -z "$APP_KEY" ]; then
+            echo "::warning::Skipped: add the B2_ADMIN_KEY_ID and B2_ADMIN_APP_KEY repository secrets, then run this again."
+            exit 0
+          fi
+          auth=$(curl -sS --fail-with-body -u "$KEY_ID:$APP_KEY" https://api.backblazeb2.com/b2api/v3/b2_authorize_account)
+          token=$(jq -r .authorizationToken <<<"$auth"); echo "::add-mask::$token"
+          api=$(jq -r .apiInfo.storageApi.apiUrl <<<"$auth")
+          account=$(jq -r .accountId <<<"$auth")
+          echo "Key can: $(jq -c .apiInfo.storageApi.capabilities <<<"$auth")"
+          bucket=$(curl -sS --fail-with-body -H "Authorization: $token" "$api/b2api/v3/b2_list_buckets" \
+            -d "$(jq -nc --arg a "$account" --arg b "$BUCKET" '{accountId:$a,bucketName:$b}')" | jq -r '.buckets[0].bucketId // empty')
+          [ -n "$bucket" ] || { echo "::error::Bucket $BUCKET not found for this key."; exit 1; }
+          body=$(jq -nc --arg a "$account" --arg b "$bucket" --arg o "$ORIGIN" '{accountId:$a, bucketId:$b, corsRules:[{
+            corsRuleName:"savieclipUploads", allowedOrigins:[$o], allowedOperations:["s3_put","s3_get","s3_head"],
+            allowedHeaders:["*"], exposeHeaders:["ETag"], maxAgeSeconds:3600 }]}')
+          curl -sS --fail-with-body -H "Authorization: $token" "$api/b2api/v3/b2_update_bucket" -d "$body" | jq -c '{bucketName, corsRules}'
+          echo "done=true" >> "$GITHUB_OUTPUT"
+
+      - name: Check a browser upload would be allowed
+        if: steps.set.outputs.done == 'true'
+        run: |
+          set -euo pipefail
+          headers=$(curl -sS -o /dev/null -D - -X OPTIONS "https://$BUCKET.$S3_HOST/check" \
+            -H "Origin: $ORIGIN" -H "Access-Control-Request-Method: PUT" -H "Access-Control-Request-Headers: content-type")
+          echo "$headers" | grep -i '^access-control-' || true
+          echo "$headers" | grep -qi "^access-control-allow-origin: $ORIGIN" || { echo "::error::The bucket still refuses uploads from $ORIGIN."; exit 1; }
+          echo "Uploads from $ORIGIN are allowed."
