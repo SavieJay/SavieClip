@@ -1,0 +1,46 @@
+"""Worker settings, read from environment variables (see .env.example at the repo root)."""
+
+from __future__ import annotations
+
+import os
+from dataclasses import dataclass, field
+from pathlib import Path
+
+
+def _env(name: str, default: str = "") -> str:
+    return os.environ.get(name, default).strip()
+
+
+@dataclass(frozen=True)
+class Settings:
+    database_url: str = field(default_factory=lambda: _env("DATABASE_URL", "postgres://postgres@localhost:5432/savieclip"))
+    storage_driver: str = field(default_factory=lambda: _env("STORAGE_DRIVER", "local"))
+    storage_local_dir: Path = field(
+        default_factory=lambda: Path(_env("STORAGE_LOCAL_DIR", str(Path(__file__).resolve().parents[2] / ".data" / "storage")))
+    )
+    s3_bucket: str = field(default_factory=lambda: _env("S3_BUCKET"))
+    s3_endpoint: str = field(default_factory=lambda: _env("S3_ENDPOINT"))
+    s3_region: str = field(default_factory=lambda: _env("S3_REGION", "auto"))
+    s3_access_key_id: str = field(default_factory=lambda: _env("S3_ACCESS_KEY_ID"))
+    s3_secret_access_key: str = field(default_factory=lambda: _env("S3_SECRET_ACCESS_KEY"))
+
+    # Speech-to-text. "fake" writes a placeholder transcript so the app can be tried without a key.
+    transcribe_provider: str = field(default_factory=lambda: _env("TRANSCRIBE_PROVIDER", "fake"))
+    transcribe_api_key: str = field(default_factory=lambda: _env("TRANSCRIBE_API_KEY"))
+    transcribe_base_url: str = field(default_factory=lambda: _env("TRANSCRIBE_BASE_URL", "https://api.openai.com/v1"))
+    transcribe_model: str = field(default_factory=lambda: _env("TRANSCRIBE_MODEL", "whisper-1"))
+
+    # Clip picking. Without an Anthropic key the built-in heuristic picker is used.
+    anthropic_api_key: str = field(default_factory=lambda: _env("ANTHROPIC_API_KEY"))
+    claude_model: str = field(default_factory=lambda: _env("CLAUDE_MODEL", "claude-opus-5-5"))
+
+    caption_font: str = field(default_factory=lambda: _env("CAPTION_FONT", "Inter"))
+    concurrency: int = field(default_factory=lambda: int(_env("WORKER_CONCURRENCY", "2")))
+    max_source_seconds: int = field(default_factory=lambda: int(_env("MAX_SOURCE_SECONDS", str(4 * 3600 + 15 * 60))))
+
+    @property
+    def use_claude(self) -> bool:
+        return bool(self.anthropic_api_key) or _env("CLAUDE_PICKER") == "1"
+
+
+settings = Settings()

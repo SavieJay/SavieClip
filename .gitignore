@@ -1,0 +1,14 @@
+# Local data (uploaded videos, renders) and secrets
+.data/
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.egg-info/
+.venv/
+.pytest_cache/
+
+# OS
+.DS_Store

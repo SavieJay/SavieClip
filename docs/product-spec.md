@@ -1,4 +1,4 @@
-# SavieClip product spec (draft v0.1)
+# SavieClip product spec (v0.2)
 
 SavieClip turns long videos (sermons, podcasts, livestreams, lectures) into short vertical clips with karaoke captions and branding, then schedules them to every social channel. It matches everything LyrClip offers, and is built around fixing the pain points in `research.md`.
 
@@ -70,9 +70,10 @@ SavieClip has its own name, brand, design and copy. It matches LyrClip's **featu
 | Part | Choice | Why |
 |---|---|---|
 | Web app | Next.js + TypeScript + Tailwind | One codebase for the marketing site, dashboard and editor |
-| Database + auth | Postgres (Supabase) | Auth, database and file storage in one, with a generous free tier |
+| Database | Postgres (Supabase or any host) | One database for app data and the job queue |
+| Auth | better-auth, inside the app | Runs anywhere, including locally; Google sign-in can be added later |
 | Video storage | Cloudflare R2 | No download fees, which matters for video |
-| Job queue | Redis + BullMQ | Long-running transcribe and render jobs with retries |
+| Job queue | A Postgres table (`FOR UPDATE SKIP LOCKED`) | Retries, back-off and crash recovery without a separate Redis service |
 | Video worker | Python + FFmpeg + MediaPipe | Cutting, caption burn-in, face tracking |
 | Transcription | Speech-to-text API with word timestamps and custom vocabulary | Evaluate on real Yoruba, Igbo, Hausa and Pidgin samples before choosing |
 | Clip picking | An LLM (for example Claude via the Anthropic API) reading the transcript | Writes the "why this clip" reasons and topic search |
@@ -81,6 +82,10 @@ SavieClip has its own name, brand, design and copy. It matches LyrClip's **featu
 | Extension | Chrome Manifest V3 | |
 
 ## 4. Build order
+
+**Decided:** both audiences (churches and podcasters) from the start; prices in naira and dollars from day one.
+
+Stage 1 is built; see the status table in the main README.
 
 1. **Core loop**: sign up → upload → transcribe → AI picks with reasons → preview → export MP4 with karaoke captions. _This is the product; everything else builds on it._
 2. **Editor**: trim to sentences, caption styles, transcript editing, brand kit, reframe and speaker choice, aspect ratios.

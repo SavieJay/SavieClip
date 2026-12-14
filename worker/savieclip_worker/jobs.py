@@ -1,0 +1,263 @@
+"""Job handlers. Each takes a claimed job row and a DB connection."""
+
+from __future__ import annotations
+
+import logging
+import tempfile
+import time
+from pathlib import Path
+from typing import Any, Callable
+
+import psycopg
+
+from . import db, storage
+from .config import settings
+from .errors import UserFacingError
+from .media import extract_audio, probe
+from .picking import Pick, pick_clips
+from .render import RenderSpec, render_clip
+from .sentences import build_sentences
+from .transcribe import get_transcriber
+
+log = logging.getLogger(__name__)
+
+
+class Context:
+    """What a handler needs: the DB connection and a way to report progress (which is also the heartbeat)."""
+
+    def __init__(self, conn: psycopg.Connection, job: dict[str, Any]):
+        self.conn = conn
+        self.job = job
+        self._last = 0.0
+
+    def progress(self, fraction: float | None = None) -> None:
+        now = time.monotonic()
+        if now - self._last > 5:
+            db.heartbeat(self.conn, self.job["id"], fraction)
+            self._last = now
+
+
+def _project(conn: psycopg.Connection, project_id: str) -> dict[str, Any]:
+    row = conn.execute("select * from projects where id = %s", (project_id,)).fetchone()
+    if row is None:
+        raise UserFacingError("This project no longer exists.")
+    return row
+
+
+def _set_project(conn: psycopg.Connection, project_id: str, **fields: Any) -> None:
+    cols = ", ".join(f"{k} = %s" for k in fields)
+    conn.execute(f"update projects set {cols}, updated_at = now() where id = %s", (*fields.values(), project_id))
+
+
+def _vocabulary(conn: psycopg.Connection, user_id: str) -> list[str]:
+    row = conn.execute("select vocabulary from profiles where user_id = %s", (user_id,)).fetchone()
+    text = (row or {}).get("vocabulary") or ""
+    return [line.strip() for line in text.splitlines() if line.strip()][:200]
+
+
+def _insert_clips(conn: psycopg.Connection, project_id: str, picks: list[Pick], sentences: list[dict], focus: str | None) -> list[str]:
+    start_rank = conn.execute(
+        "select coalesce(max(rank), 0) as r from clips where project_id = %s", (project_id,)
+    ).fetchone()["r"]
+    ids = []
+    for n, p in enumerate(picks, start=1):
+        row = conn.execute(
+            """insert into clips (project_id, rank, start_sentence, end_sentence, start_sec, end_sec,
+                   title, hook, payoff, reason, context_warning, focus, picker)
+               values (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s) returning id""",
+            (
+                project_id, start_rank + n, p.start, p.end, sentences[p.start]["s"], sentences[p.end]["e"],
+                p.title, p.hook, p.payoff, p.reason, p.context_warning or None, focus, p.picker,
+            ),
+        ).fetchone()
+        ids.append(str(row["id"]))
+    return ids
+
+
+# ---------------------------------------------------------------------------
+
+
+def process_project(ctx: Context, payload: dict[str, Any]) -> None:
+    """Probe → transcribe → build sentences → pick clips → queue previews."""
+    conn = ctx.conn
+    project = _project(conn, payload["projectId"])
+    pid = str(project["id"])
+
+    with tempfile.TemporaryDirectory(prefix="savieclip-") as tmp:
+        workdir = Path(tmp)
+        _set_project(conn, pid, status="transcribing", status_detail="Reading your video", error=None)
+        source = storage.fetch(project["source_key"], workdir)
+        info = probe(source)
+        if info.duration > settings.max_source_seconds:
+            hours = settings.max_source_seconds / 3600
+            raise UserFacingError(f"This video is longer than {hours:.0f} hours. Please trim it and upload again.")
+        if info.duration < 20:
+            raise UserFacingError("This video is under 20 seconds, which is too short to make clips from.")
+        _set_project(conn, pid, duration_sec=info.duration, width=info.width, height=info.height)
+
+        _set_project(conn, pid, status_detail="Preparing the audio")
+        audio = extract_audio(source, workdir / "audio.mp3")
+        ctx.progress(0.1)
+
+        def report(detail: str, fraction: float) -> None:
+            _set_project(conn, pid, status_detail=detail)
+            ctx.progress(0.1 + 0.6 * fraction)
+
+        transcriber = get_transcriber()
+        words = transcriber.transcribe(audio, info.duration, project["language"], _vocabulary(conn, project["user_id"]), report)
+        if not words:
+            raise UserFacingError("We couldn't hear any speech in this video.")
+        sentences = build_sentences(words)
+        conn.execute(
+            """insert into transcripts (project_id, provider, language, words, sentences)
+               values (%s, %s, %s, %s, %s)
+               on conflict (project_id) do update set provider = excluded.provider, language = excluded.language,
+                 words = excluded.words, sentences = excluded.sentences""",
+            (pid, transcriber.name, project["language"], db.to_json(words), db.to_json(sentences)),
+        )
+
+    _set_project(conn, pid, status="picking", status_detail="Finding the best moments")
+    ctx.progress(0.75)
+    picks = pick_clips(sentences, duration=info.duration, content_type=project["content_type"], language=project["language"])
+    conn.execute("delete from clips where project_id = %s", (pid,))  # a retried job starts clean
+    clip_ids = _insert_clips(conn, pid, picks, sentences, None)
+    for cid in clip_ids:
+        db.enqueue(conn, "render_preview", {"clipId": cid})
+    _set_project(conn, pid, status="ready", status_detail=f"Found {len(clip_ids)} clips")
+
+
+def pick_clips_job(ctx: Context, payload: dict[str, Any]) -> None:
+    """'Find me a clip about…': adds clips on a topic without repeating existing ones."""
+    conn = ctx.conn
+    project = _project(conn, payload["projectId"])
+    pid = str(project["id"])
+    focus = str(payload.get("focus") or "").strip()[:200] or None
+    transcript = conn.execute("select sentences from transcripts where project_id = %s", (pid,)).fetchone()
+    if transcript is None:
+        raise UserFacingError("This video hasn't been transcribed yet.")
+    sentences = transcript["sentences"]
+    existing = conn.execute(
+        "select start_sentence, end_sentence from clips where project_id = %s and not deleted", (pid,)
+    ).fetchall()
+    _set_project(conn, pid, status_detail=f'Searching for "{focus}"' if focus else "Finding more moments")
+    picks = pick_clips(
+        sentences,
+        duration=project["duration_sec"] or 0,
+        content_type=project["content_type"],
+        language=project["language"],
+        focus=focus,
+        avoid=[(r["start_sentence"], r["end_sentence"]) for r in existing],
+    )
+    clip_ids = _insert_clips(conn, pid, picks, sentences, focus)
+    for cid in clip_ids:
+        db.enqueue(conn, "render_preview", {"clipId": cid})
+    detail = f'Found {len(clip_ids)} new clips for "{focus}"' if focus else f"Found {len(clip_ids)} more clips"
+    if not clip_ids:
+        detail = f'No new clips found for "{focus}"' if focus else "No more clips found"
+    _set_project(conn, pid, status_detail=detail)
+
+
+def _render(ctx: Context, clip: dict[str, Any], spec: RenderSpec, key: str) -> None:
+    conn = ctx.conn
+    project = _project(conn, str(clip["project_id"]))
+    words = conn.execute("select words from transcripts where project_id = %s", (project["id"],)).fetchone()["words"]
+    with tempfile.TemporaryDirectory(prefix="savieclip-") as tmp:
+        workdir = Path(tmp)
+        source = storage.fetch(project["source_key"], workdir)
+        out = render_clip(
+            source,
+            workdir / "out.mp4",
+            words=words,
+            spec=spec,
+            src_w=project["width"],
+            src_h=project["height"],
+            duration=project["duration_sec"],
+            workdir=workdir,
+        )
+        storage.put(out, key)
+
+
+def _clip(conn: psycopg.Connection, clip_id: str) -> dict[str, Any]:
+    clip = conn.execute("select * from clips where id = %s", (clip_id,)).fetchone()
+    if clip is None:
+        raise UserFacingError("This clip no longer exists.")
+    return clip
+
+
+def render_preview(ctx: Context, payload: dict[str, Any]) -> None:
+    """A light 360p preview: cheap to make and cheap on mobile data to watch."""
+    conn = ctx.conn
+    clip = _clip(conn, payload["clipId"])
+    conn.execute("update clips set preview_status = 'rendering', updated_at = now() where id = %s", (clip["id"],))
+    project = _project(conn, str(clip["project_id"]))
+    # The key includes the clip's current bounds so a re-trimmed clip never shows a stale cached preview.
+    key = f"users/{project['user_id']}/projects/{project['id']}/clips/{clip['id']}/preview-{clip['start_sentence']}-{clip['end_sentence']}.mp4"
+    spec = RenderSpec(start=clip["start_sec"], end=clip["end_sec"], short_side=360, crf=28)
+    _render(ctx, clip, spec, key)
+    # Only publish this preview if the clip wasn't re-trimmed while it rendered.
+    conn.execute(
+        """update clips set preview_status = 'ready', preview_key = %s, updated_at = now()
+           where id = %s and start_sentence = %s and end_sentence = %s""",
+        (key, clip["id"], clip["start_sentence"], clip["end_sentence"]),
+    )
+
+
+def render_export(ctx: Context, payload: dict[str, Any]) -> None:
+    conn = ctx.conn
+    export = conn.execute("select * from exports where id = %s", (payload["exportId"],)).fetchone()
+    if export is None:
+        raise UserFacingError("This export no longer exists.")
+    conn.execute("update exports set status = 'rendering', updated_at = now() where id = %s", (export["id"],))
+    clip = _clip(conn, str(export["clip_id"]))
+    project = _project(conn, str(clip["project_id"]))
+    key = f"users/{project['user_id']}/projects/{project['id']}/exports/{export['id']}.mp4"
+    spec = RenderSpec(
+        start=clip["start_sec"],
+        end=clip["end_sec"],
+        aspect=export["aspect"],
+        short_side=1080,
+        caption_style=export["caption_style"],
+        watermark=export["watermark"],
+    )
+    _render(ctx, clip, spec, key)
+    conn.execute("update exports set status = 'done', output_key = %s, error = null, updated_at = now() where id = %s", (key, export["id"]))
+
+
+# ---------------------------------------------------------------------------
+# What happens when a job has failed for good.
+
+
+def on_final_failure(conn: psycopg.Connection, job: dict[str, Any], message: str) -> None:
+    payload = job["payload"]
+    if job["type"] == "process_project":
+        _set_project(conn, payload["projectId"], status="failed", status_detail=None, error=message)
+    elif job["type"] == "pick_clips":
+        _set_project(conn, payload["projectId"], status_detail="Search failed. Please try again.")
+    elif job["type"] == "render_preview":
+        conn.execute("update clips set preview_status = 'failed', updated_at = now() where id = %s", (payload["clipId"],))
+    elif job["type"] == "render_export":
+        refund_export(conn, payload["exportId"], message)
+
+
+def refund_export(conn: psycopg.Connection, export_id: str, message: str) -> None:
+    """Marks an export failed and gives its allowance back. Safe to call twice: the ledger's
+    unique (reason, ref_id) index means a refund can only ever be applied once."""
+    with db.transaction(conn):
+        export = conn.execute(
+            "update exports set status = 'failed', error = %s, updated_at = now() where id = %s returning user_id, credits_charged",
+            (message, export_id),
+        ).fetchone()
+        if export and export["credits_charged"] > 0:
+            conn.execute(
+                """insert into credit_ledger (user_id, delta, reason, ref_id) values (%s, %s, 'refund', %s)
+                   on conflict (reason, ref_id) do nothing""",
+                (export["user_id"], export["credits_charged"], export_id),
+            )
+
+
+HANDLERS: dict[str, Callable[[Context, dict[str, Any]], None]] = {
+    "process_project": process_project,
+    "pick_clips": pick_clips_job,
+    "render_preview": render_preview,
+    "render_export": render_export,
+}

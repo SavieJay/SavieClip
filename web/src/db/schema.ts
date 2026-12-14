@@ -1,0 +1,269 @@
+import {
+  bigint,
+  bigserial,
+  boolean,
+  doublePrecision,
+  index,
+  integer,
+  jsonb,
+  pgTable,
+  real,
+  text,
+  timestamp,
+  uniqueIndex,
+  uuid,
+} from "drizzle-orm/pg-core";
+
+/*
+ * Shared by the web app (TypeScript) and the video worker (Python).
+ * Column names are snake_case so the worker's SQL reads naturally.
+ * Change this file, then run `npm run db:generate` to write a migration.
+ */
+
+const createdAt = () => timestamp("created_at", { withTimezone: true }).notNull().defaultNow();
+const updatedAt = () =>
+  timestamp("updated_at", { withTimezone: true })
+    .notNull()
+    .defaultNow()
+    .$onUpdate(() => new Date());
+
+// ---------------------------------------------------------------------------
+// Auth (better-auth). Field names must match what better-auth expects.
+// ---------------------------------------------------------------------------
+
+export const users = pgTable("users", {
+  id: text("id").primaryKey(),
+  name: text("name").notNull(),
+  email: text("email").notNull().unique(),
+  emailVerified: boolean("email_verified").notNull().default(false),
+  image: text("image"),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+});
+
+export const sessions = pgTable(
+  "sessions",
+  {
+    id: text("id").primaryKey(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    token: text("token").notNull().unique(),
+    ipAddress: text("ip_address"),
+    userAgent: text("user_agent"),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [index("sessions_user_idx").on(t.userId)],
+);
+
+export const accounts = pgTable(
+  "accounts",
+  {
+    id: text("id").primaryKey(),
+    accountId: text("account_id").notNull(),
+    providerId: text("provider_id").notNull(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    accessToken: text("access_token"),
+    refreshToken: text("refresh_token"),
+    idToken: text("id_token"),
+    accessTokenExpiresAt: timestamp("access_token_expires_at", { withTimezone: true }),
+    refreshTokenExpiresAt: timestamp("refresh_token_expires_at", { withTimezone: true }),
+    scope: text("scope"),
+    password: text("password"),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [index("accounts_user_idx").on(t.userId)],
+);
+
+export const verifications = pgTable("verifications", {
+  id: text("id").primaryKey(),
+  identifier: text("identifier").notNull(),
+  value: text("value").notNull(),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+});
+
+// ---------------------------------------------------------------------------
+// App
+// ---------------------------------------------------------------------------
+
+/** Per-user settings. One row per user, created on sign-up. */
+export const profiles = pgTable("profiles", {
+  userId: text("user_id")
+    .primaryKey()
+    .references(() => users.id, { onDelete: "cascade" }),
+  /** "free" until billing is wired up. Free exports carry a small watermark. */
+  plan: text("plan").notNull().default("free"),
+  /** "NGN" or "USD". Picked from the visitor's country on sign-up; user can change it. */
+  currency: text("currency").notNull().default("USD"),
+  /** Default spoken language of uploads (ISO 639 code, or "pcm" for Nigerian Pidgin). */
+  defaultLanguage: text("default_language").notNull().default("en"),
+  /** Names and terms the transcriber should spell correctly, one per line. */
+  vocabulary: text("vocabulary").notNull().default(""),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+});
+
+export type ProjectStatus =
+  | "uploading"
+  | "queued"
+  | "transcribing"
+  | "picking"
+  | "ready"
+  | "failed";
+
+export const projects = pgTable(
+  "projects",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    title: text("title").notNull(),
+    status: text("status").$type<ProjectStatus>().notNull().default("uploading"),
+    /** Human-readable progress line shown while processing. */
+    statusDetail: text("status_detail"),
+    language: text("language").notNull().default("en"),
+    /** "sermon" | "podcast" | "talk" | "other": steers how clips are picked. */
+    contentType: text("content_type").notNull().default("other"),
+    sourceKey: text("source_key").notNull(),
+    sourceFilename: text("source_filename").notNull(),
+    sourceSize: bigint("source_size", { mode: "number" }).notNull(),
+    uploadId: text("upload_id"),
+    durationSec: doublePrecision("duration_sec"),
+    width: integer("width"),
+    height: integer("height"),
+    error: text("error"),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [index("projects_user_idx").on(t.userId, t.createdAt)],
+);
+
+export type Word = { w: string; s: number; e: number; c?: number };
+export type Sentence = { i: number; s: number; e: number; w0: number; w1: number; text: string };
+
+export const transcripts = pgTable("transcripts", {
+  projectId: uuid("project_id")
+    .primaryKey()
+    .references(() => projects.id, { onDelete: "cascade" }),
+  provider: text("provider").notNull(),
+  language: text("language").notNull(),
+  /** Every word with start/end seconds (and confidence when the provider gives it). */
+  words: jsonb("words").$type<Word[]>().notNull(),
+  /** Sentences built from the words; clips always start and end on these. */
+  sentences: jsonb("sentences").$type<Sentence[]>().notNull(),
+  createdAt: createdAt(),
+});
+
+export type RenderStatus = "pending" | "rendering" | "ready" | "failed";
+
+export const clips = pgTable(
+  "clips",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    projectId: uuid("project_id")
+      .notNull()
+      .references(() => projects.id, { onDelete: "cascade" }),
+    rank: integer("rank").notNull(),
+    startSentence: integer("start_sentence").notNull(),
+    endSentence: integer("end_sentence").notNull(),
+    startSec: doublePrecision("start_sec").notNull(),
+    endSec: doublePrecision("end_sec").notNull(),
+    title: text("title").notNull(),
+    /** What grabs attention in the first seconds. */
+    hook: text("hook").notNull(),
+    /** What the viewer gets by the end. */
+    payoff: text("payoff").notNull(),
+    /** Why this moment was picked, in plain words. */
+    reason: text("reason").notNull(),
+    /** Set when the clip may change meaning without what came before it. */
+    contextWarning: text("context_warning"),
+    /** The topic search that produced this clip, if any. */
+    focus: text("focus"),
+    picker: text("picker").notNull(),
+    deleted: boolean("deleted").notNull().default(false),
+    previewKey: text("preview_key"),
+    previewStatus: text("preview_status").$type<RenderStatus>().notNull().default("pending"),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [index("clips_project_idx").on(t.projectId, t.rank)],
+);
+
+export type ExportStatus = "queued" | "rendering" | "done" | "failed";
+
+export const exportsTable = pgTable(
+  "exports",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    clipId: uuid("clip_id")
+      .notNull()
+      .references(() => clips.id, { onDelete: "cascade" }),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    /** "9:16" | "1:1" | "16:9" */
+    aspect: text("aspect").notNull().default("9:16"),
+    captionStyle: text("caption_style").notNull().default("bold"),
+    watermark: boolean("watermark").notNull().default(true),
+    status: text("status").$type<ExportStatus>().notNull().default("queued"),
+    outputKey: text("output_key"),
+    /** Seconds of export allowance charged. Refunded automatically if the export fails. */
+    creditsCharged: integer("credits_charged").notNull(),
+    error: text("error"),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [index("exports_clip_idx").on(t.clipId), index("exports_user_idx").on(t.userId)],
+);
+
+/**
+ * Export allowance in seconds. The balance is the sum of `delta`.
+ * (reason, ref_id) is unique, so a refund or grant can never be applied twice.
+ */
+export const creditLedger = pgTable(
+  "credit_ledger",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    delta: integer("delta").notNull(),
+    reason: text("reason").$type<"signup_bonus" | "export" | "refund" | "purchase" | "adjustment">().notNull(),
+    refId: text("ref_id").notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    index("credit_ledger_user_idx").on(t.userId),
+    uniqueIndex("credit_ledger_reason_ref_uq").on(t.reason, t.refId),
+  ],
+);
+
+export type JobType = "process_project" | "pick_clips" | "render_preview" | "render_export";
+
+/** Work queue shared with the Python worker (claimed with FOR UPDATE SKIP LOCKED). */
+export const jobs = pgTable(
+  "jobs",
+  {
+    id: bigserial("id", { mode: "number" }).primaryKey(),
+    type: text("type").$type<JobType>().notNull(),
+    payload: jsonb("payload").$type<Record<string, unknown>>().notNull(),
+    status: text("status").$type<"queued" | "running" | "done" | "failed">().notNull().default("queued"),
+    attempts: integer("attempts").notNull().default(0),
+    maxAttempts: integer("max_attempts").notNull().default(3),
+    runAfter: timestamp("run_after", { withTimezone: true }).notNull().defaultNow(),
+    lockedAt: timestamp("locked_at", { withTimezone: true }),
+    progress: real("progress"),
+    error: text("error"),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [index("jobs_claim_idx").on(t.status, t.runAfter)],
+);

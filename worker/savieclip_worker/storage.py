@@ -1,0 +1,68 @@
+"""File storage: local disk in development, S3-compatible (Cloudflare R2) in production."""
+
+from __future__ import annotations
+
+import re
+import shutil
+from pathlib import Path
+
+from .config import settings
+
+_KEY_RE = re.compile(r"^[A-Za-z0-9._\-/]+$")
+
+
+def _check_key(key: str) -> None:
+    if not _KEY_RE.match(key) or ".." in key.split("/"):
+        raise ValueError(f"Invalid storage key: {key!r}")
+
+
+def _local_path(key: str) -> Path:
+    _check_key(key)
+    root = settings.storage_local_dir.resolve()
+    path = (root / key).resolve()
+    if root not in path.parents:
+        raise ValueError(f"Invalid storage key: {key!r}")
+    return path
+
+
+_s3 = None
+
+
+def _s3_client():
+    global _s3
+    if _s3 is None:
+        import boto3
+
+        _s3 = boto3.client(
+            "s3",
+            endpoint_url=settings.s3_endpoint or None,
+            region_name=settings.s3_region,
+            aws_access_key_id=settings.s3_access_key_id or None,
+            aws_secret_access_key=settings.s3_secret_access_key or None,
+        )
+    return _s3
+
+
+def fetch(key: str, workdir: Path) -> Path:
+    """Returns a local path to the file. Downloads it into `workdir` when storage is remote."""
+    if settings.storage_driver == "local":
+        path = _local_path(key)
+        if not path.exists():
+            raise FileNotFoundError(key)
+        return path
+    _check_key(key)
+    dest = workdir / Path(key).name
+    _s3_client().download_file(settings.s3_bucket, key, str(dest))
+    return dest
+
+
+def put(path: Path, key: str, content_type: str = "video/mp4") -> None:
+    if settings.storage_driver == "local":
+        dest = _local_path(key)
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        tmp = dest.with_suffix(dest.suffix + ".tmp")
+        shutil.copyfile(path, tmp)
+        tmp.replace(dest)
+        return
+    _check_key(key)
+    _s3_client().upload_file(str(path), settings.s3_bucket, key, ExtraArgs={"ContentType": content_type})
