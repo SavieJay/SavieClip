@@ -2,8 +2,9 @@ import { eq, sql } from "drizzle-orm";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { db } from "@/db";
-import { creditLedger, exportsTable, profiles } from "@/db/schema";
+import { creditLedger, exportsTable } from "@/db/schema";
 import { HttpError, ownedClip, parseBody, route } from "@/lib/api";
+import { activePlan, ensureFreeTopUp } from "@/lib/billing/core";
 import { exportCost } from "@/lib/credits";
 import { enqueue } from "@/lib/jobs";
 import { ASPECTS, CAPTION_STYLES, ids } from "@/lib/options";
@@ -24,6 +25,7 @@ export const POST = route<Ctx>(async (req, user, { params }) => {
   if (project.status !== "ready") throw new HttpError(409, "This video is still processing.");
   const input = await parseBody(req, body);
   const cost = exportCost(clip.startSec, clip.endSec);
+  await ensureFreeTopUp(user.id);
 
   const exportId = await db.transaction(async (tx) => {
     // One export at a time per user, so two quick clicks can't spend the same allowance twice.
@@ -38,7 +40,7 @@ export const POST = route<Ctx>(async (req, user, { params }) => {
         `This clip needs ${Math.ceil(cost / 60)} export minute(s) and you have ${Math.floor(balance / 60)} left.`,
       );
     }
-    const profile = await tx.query.profiles.findFirst({ where: eq(profiles.userId, user.id) });
+    const { plan } = await activePlan(user.id, tx);
     const [row] = await tx
       .insert(exportsTable)
       .values({
@@ -46,7 +48,7 @@ export const POST = route<Ctx>(async (req, user, { params }) => {
         userId: user.id,
         aspect: input.aspect,
         captionStyle: input.captionStyle,
-        watermark: (profile?.plan ?? "free") === "free",
+        watermark: plan === "free",
         creditsCharged: cost,
       })
       .returning({ id: exportsTable.id });

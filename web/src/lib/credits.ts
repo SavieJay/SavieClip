@@ -2,9 +2,11 @@ import "server-only";
 import { eq, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { creditLedger } from "@/db/schema";
+import { ensureFreeTopUp } from "./billing/core";
 
-/** Export allowance left, in seconds. */
+/** Export allowance left, in seconds. Applies the monthly free top-up first, if one is due. */
 export async function creditBalance(userId: string): Promise<number> {
+  await ensureFreeTopUp(userId);
   const [row] = await db
     .select({ balance: sql<number>`coalesce(sum(${creditLedger.delta}), 0)::int` })
     .from(creditLedger)

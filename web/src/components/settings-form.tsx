@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { LANGUAGES } from "@/lib/options";
@@ -75,8 +76,8 @@ export function SettingsForm({ initial, plan, minutesLeft }: { initial: Values; 
       <section className="card p-6">
         <h2 className="font-semibold">Plan</h2>
         <p className="mt-1 text-sm text-ink-soft">
-          You&apos;re on the <strong className="capitalize text-ink">{plan}</strong> plan with {minutesLeft} export minutes left.
-          Paid plans are coming soon; when they arrive you&apos;ll be able to cancel here in one click.
+          You&apos;re on the <strong className="capitalize text-ink">{plan}</strong> plan with {minutesLeft} export minutes left.{" "}
+          <Link href="/billing" className="font-medium text-brand hover:underline">Manage billing</Link>
         </p>
       </section>
 

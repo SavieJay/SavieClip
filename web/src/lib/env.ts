@@ -17,6 +17,16 @@ const schema = z.object({
   S3_SECRET_ACCESS_KEY: z.string().optional(),
   /** Export allowance given to every new account, in seconds. */
   SIGNUP_BONUS_SECONDS: z.coerce.number().int().default(15 * 60),
+  /** Naira payments. Without a key, naira checkout is unavailable (or simulated with BILLING_FAKE). */
+  PAYSTACK_SECRET_KEY: z.string().optional(),
+  /** Dollar payments. */
+  STRIPE_SECRET_KEY: z.string().optional(),
+  STRIPE_WEBHOOK_SECRET: z.string().optional(),
+  /** "true" simulates both providers with a test checkout page. Development and tests only. */
+  BILLING_FAKE: z
+    .enum(["true", "false", ""])
+    .default("false")
+    .transform((v) => v === "true"),
 });
 
 export const env = schema.parse(process.env);
@@ -29,4 +39,9 @@ if (
     (env.STORAGE_DRIVER === "local" && env.STORAGE_SIGNING_SECRET.startsWith("dev-only")))
 ) {
   throw new Error("Set BETTER_AUTH_SECRET (and STORAGE_SIGNING_SECRET when using local storage) in production.");
+}
+
+if (env.BILLING_FAKE && process.env.NODE_ENV === "production" && process.env.NEXT_PHASE !== "phase-production-build"
+    && process.env.ALLOW_FAKE_BILLING_IN_PRODUCTION !== "yes-for-local-testing") {
+  throw new Error("BILLING_FAKE must not be used in production.");
 }

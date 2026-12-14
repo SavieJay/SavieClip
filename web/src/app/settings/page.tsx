@@ -5,15 +5,17 @@ import { profiles } from "@/db/schema";
 import { AppHeader } from "@/components/app-header";
 import { SettingsForm } from "@/components/settings-form";
 import { requireUser } from "@/lib/auth";
+import { activePlan } from "@/lib/billing";
 import { creditBalance } from "@/lib/credits";
 
 export const metadata: Metadata = { title: "Settings" };
 
 export default async function Settings() {
   const user = await requireUser();
-  const [profile, balance] = await Promise.all([
+  const [profile, balance, active] = await Promise.all([
     db.query.profiles.findFirst({ where: eq(profiles.userId, user.id) }),
     creditBalance(user.id),
+    activePlan(user.id),
   ]);
   return (
     <>
@@ -27,7 +29,7 @@ export default async function Settings() {
             defaultLanguage: profile?.defaultLanguage ?? "en",
             vocabulary: profile?.vocabulary ?? "",
           }}
-          plan={profile?.plan ?? "free"}
+          plan={active.plan}
           minutesLeft={Math.floor(balance / 60)}
         />
       </main>

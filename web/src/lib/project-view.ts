@@ -1,22 +1,23 @@
 import "server-only";
 import { and, asc, desc, eq, inArray } from "drizzle-orm";
 import { db } from "@/db";
-import { brandKits, clips, exportsTable, profiles, transcripts, type Sentence } from "@/db/schema";
+import { brandKits, clips, exportsTable, transcripts, type Sentence } from "@/db/schema";
 import { ownedProject } from "./api";
+import { activePlan } from "./billing/core";
 import { creditBalance } from "./credits";
 import { storage } from "./storage";
 
 /** Everything the project page shows, in one JSON-safe object. Polled while work is running. */
 export async function loadProjectView(userId: string, projectId: string) {
   const project = await ownedProject(userId, projectId);
-  const [transcript, clipRows, balance, profile, brand] = await Promise.all([
+  const [transcript, clipRows, balance, active, brand] = await Promise.all([
     db.query.transcripts.findFirst({
       where: eq(transcripts.projectId, project.id),
       columns: { provider: true, sentences: true },
     }),
     db.select().from(clips).where(and(eq(clips.projectId, project.id), eq(clips.deleted, false))).orderBy(asc(clips.rank)),
     creditBalance(userId),
-    db.query.profiles.findFirst({ where: eq(profiles.userId, userId) }),
+    activePlan(userId),
     db.query.brandKits.findFirst({ where: eq(brandKits.userId, userId), columns: { captionStyle: true } }),
   ]);
 
@@ -96,7 +97,7 @@ export async function loadProjectView(userId: string, projectId: string) {
     demoTranscript: transcript?.provider === "fake",
     clips: clipViews,
     balanceSeconds: balance,
-    plan: profile?.plan ?? "free",
+    plan: active.plan,
     /** The export panel starts on the brand kit's caption style. */
     captionStyle: brand?.captionStyle ?? "bold",
   };

@@ -11,13 +11,13 @@ export function AppHeader({ minutesLeft }: { minutesLeft?: number }) {
           <nav className="hidden gap-5 text-sm text-ink-soft sm:flex">
             <Link href="/dashboard" className="hover:text-ink">Projects</Link>
             <Link href="/brand" className="hover:text-ink">Brand</Link>
-            <Link href="/pricing" className="hover:text-ink">Pricing</Link>
+            <Link href="/billing" className="hover:text-ink">Billing</Link>
             <Link href="/settings" className="hover:text-ink">Settings</Link>
           </nav>
         </div>
         <div className="flex items-center gap-3">
           {minutesLeft !== undefined && (
-            <Link href="/pricing" className="rounded-full bg-paper px-3 py-1.5 text-xs font-medium text-ink-soft ring-1 ring-line hover:text-ink">
+            <Link href="/billing" className="rounded-full bg-paper px-3 py-1.5 text-xs font-medium text-ink-soft ring-1 ring-line hover:text-ink">
               {minutesLeft} export min left
             </Link>
           )}

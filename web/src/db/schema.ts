@@ -98,8 +98,6 @@ export const profiles = pgTable("profiles", {
   userId: text("user_id")
     .primaryKey()
     .references(() => users.id, { onDelete: "cascade" }),
-  /** "free" until billing is wired up. Free exports carry a small watermark. */
-  plan: text("plan").notNull().default("free"),
   /** "NGN" or "USD". Picked from the visitor's country on sign-up; user can change it. */
   currency: text("currency").notNull().default("USD"),
   /** Default spoken language of uploads (ISO 639 code, or "pcm" for Nigerian Pidgin). */
@@ -293,7 +291,9 @@ export const creditLedger = pgTable(
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
     delta: integer("delta").notNull(),
-    reason: text("reason").$type<"signup_bonus" | "export" | "refund" | "purchase" | "adjustment">().notNull(),
+    reason: text("reason")
+      .$type<"signup_bonus" | "free_monthly" | "plan_grant" | "pack" | "export" | "refund" | "adjustment">()
+      .notNull(),
     refId: text("ref_id").notNull(),
     createdAt: createdAt(),
   },
@@ -301,6 +301,99 @@ export const creditLedger = pgTable(
     index("credit_ledger_user_idx").on(t.userId),
     uniqueIndex("credit_ledger_reason_ref_uq").on(t.reason, t.refId),
   ],
+);
+
+export type BillingProvider = "paystack" | "stripe" | "fake";
+export type PaidPlanId = "creator" | "pro" | "ministry";
+export type SubscriptionStatus = "active" | "past_due" | "canceled";
+
+/**
+ * A paid plan. The user has the plan while `currentPeriodEnd` is in the future (plus a short
+ * grace period when a renewal payment is being retried), whether or not it will renew.
+ */
+export const subscriptions = pgTable(
+  "subscriptions",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    provider: text("provider").$type<BillingProvider>().notNull(),
+    plan: text("plan").$type<PaidPlanId>().notNull(),
+    /** "recurring" renews automatically; "pass" is a month paid up front (any payment method). */
+    kind: text("kind").$type<"recurring" | "pass">().notNull().default("recurring"),
+    currency: text("currency").$type<"NGN" | "USD">().notNull(),
+    /** Price per period in the currency's smallest unit (kobo, cents). */
+    amount: integer("amount").notNull(),
+    status: text("status").$type<SubscriptionStatus>().notNull().default("active"),
+    /** False after the user cancels, or for a one-month pass paid by transfer or USSD. */
+    renews: boolean("renews").notNull().default(true),
+    currentPeriodEnd: timestamp("current_period_end", { withTimezone: true }).notNull(),
+    /** Paystack subscription_code or Stripe subscription id; null for one-month passes. */
+    providerSubscriptionId: text("provider_subscription_id"),
+    /** Paystack email_token, needed to cancel or resume. */
+    providerToken: text("provider_token"),
+    providerCustomerId: text("provider_customer_id"),
+    canceledAt: timestamp("canceled_at", { withTimezone: true }),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    index("subscriptions_user_idx").on(t.userId),
+    uniqueIndex("subscriptions_provider_sub_uq").on(t.provider, t.providerSubscriptionId),
+  ],
+);
+
+export type PaymentKind = "subscription" | "month_pass" | "pack";
+
+/** One checkout. Created before the user is sent to pay; marked paid exactly once. */
+export const payments = pgTable(
+  "payments",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    provider: text("provider").$type<BillingProvider>().notNull(),
+    kind: text("kind").$type<PaymentKind>().notNull(),
+    /** A plan id for subscriptions and passes, a pack id for packs. */
+    item: text("item").notNull(),
+    currency: text("currency").$type<"NGN" | "USD">().notNull(),
+    amount: integer("amount").notNull(),
+    status: text("status").$type<"pending" | "paid" | "failed">().notNull().default("pending"),
+    /** Our reference for Paystack; the Checkout Session id for Stripe. */
+    reference: text("reference").notNull(),
+    paidAt: timestamp("paid_at", { withTimezone: true }),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex("payments_provider_ref_uq").on(t.provider, t.reference), index("payments_user_idx").on(t.userId)],
+);
+
+/** Every webhook we've acted on. A provider retrying an event finds it here and nothing happens twice. */
+export const billingEvents = pgTable(
+  "billing_events",
+  {
+    id: bigserial("id", { mode: "number" }).primaryKey(),
+    provider: text("provider").$type<BillingProvider>().notNull(),
+    eventId: text("event_id").notNull(),
+    type: text("type").notNull(),
+    payload: jsonb("payload").notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex("billing_events_uq").on(t.provider, t.eventId)],
+);
+
+/** Plans we created at a provider, per price, so prices live in code and not in a dashboard. */
+export const providerPlans = pgTable(
+  "provider_plans",
+  {
+    provider: text("provider").$type<BillingProvider>().notNull(),
+    /** plan:currency:amount */
+    key: text("key").notNull(),
+    providerPlanId: text("provider_plan_id").notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex("provider_plans_uq").on(t.provider, t.key)],
 );
 
 export type JobType = "process_project" | "pick_clips" | "render_preview" | "render_export";

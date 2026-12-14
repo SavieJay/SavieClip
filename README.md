@@ -5,7 +5,7 @@ Turn long videos (sermons, podcasts, livestreams, lectures) into short vertical 
 - [`docs/research.md`](docs/research.md): what LyrClip offers and what users of AI clipping tools complain about, with sources.
 - [`docs/product-spec.md`](docs/product-spec.md): the full feature list, how SavieClip fixes each complaint, and the build order.
 
-## What's built (stages 1 and 2: the core loop and the editor)
+## What's built (stages 1 to 3: the core loop, the editor and billing)
 
 Sign up → upload → transcribe → AI picks clips with reasons → preview → trim → export with karaoke captions → download.
 
@@ -21,7 +21,7 @@ Sign up → upload → transcribe → AI picks clips with reasons → preview �
 | Light 360p previews (data saver) | ✅ |
 | Export 1080p in 9:16, 1:1 or 16:9 with 3 caption styles | ✅ |
 | Pay on export; failed exports refunded automatically and only once | ✅ |
-| Naira and dollar pricing (naira for Nigerian visitors) | ✅ display; payments not wired yet |
+| Naira and dollar pricing (naira for Nigerian visitors) | ✅ |
 | Settings: words to get right, default language, currency | ✅ |
 | Face-tracked framing: follows the speaker, split screen for two people, whole frame over blur for groups | ✅ runs on CPU, no key needed |
 | Choose who stays in frame for each clip (people shown as thumbnails) | ✅ |
@@ -29,7 +29,13 @@ Sign up → upload → transcribe → AI picks clips with reasons → preview �
 | Caption editor: fix a sentence once and every clip using it updates; corrections can join your word list | ✅ |
 | "No captions" option | ✅ |
 | Scripture cards, chapters, approval queue | ⏳ stage 5 |
-| Paystack + Stripe billing, one-click cancel | ⏳ stage 3 |
+| Monthly plans: Paystack (naira, card) and Stripe (dollars) | ✅ built and tested with simulated payments; needs live test keys before launch |
+| One-month passes in naira by card, bank transfer or USSD (no auto-renew) | ✅ same |
+| Minute packs; minutes never expire, even after cancelling | ✅ |
+| One-click cancel and resume; plan lasts to the end of the paid period | ✅ |
+| Free plan topped up to 15 minutes every month | ✅ |
+| Billing page: plan, minutes history, payments | ✅ |
+| Renewal reminder emails | ⏳ needs an email provider |
 | Scheduling and posting to social platforms | ⏳ stage 4 |
 | Chrome extension, YouTube import | ⏳ stage 6 |
 
@@ -45,6 +51,8 @@ scripts/  dev.sh (runs both) and e2e-smoke.mjs (browser test of the whole flow).
 Videos go straight from the browser to storage (Cloudflare R2 in production) with signed URLs, so they never pass through the web server.
 
 **Framing.** When a preview is made, the worker samples the clip four times a second, finds faces with the YuNet model (OpenCV, CPU), joins them into people and stores the result on the clip. Each render then chooses a layout for its shape: follow one speaker with a calm camera (it only moves when they near the edge of the shot), split the screen for two people far apart, show the whole frame over a blurred copy for a group, or centre when nobody is found. The user can override this per clip.
+
+**Billing.** Paystack and Stripe webhooks are turned into a few provider-neutral events (`web/src/lib/billing/core.ts`), so both follow the same rules. Every grant is keyed by the provider's payment reference and the ledger rejects a second grant with the same key. The return page also asks the provider directly, so a plan appears straight away even if a webhook is late.
 
 **Previews stay current.** Anything that changes how a clip looks (trim, framing, a caption fix, the brand kit) bumps the clip's preview revision and queues a new preview; a render only publishes if its revision is still the latest.
 
@@ -96,6 +104,10 @@ With the app running, the browser smoke test signs up, uploads, trims, searches,
 node scripts/e2e-smoke.mjs path/to/test-video.mp4
 ```
 
+It also upgrades, renews, cancels, resumes and buys minutes, so run the app with `BILLING_FAKE=true` (simulated payments; the server refuses it in production).
+
+The web tests include the billing rules against the test database: every payment grants its minutes exactly once, however often a provider repeats a webhook.
+
 ## Keys you'll need for real use
 
 Add these as secrets, never in the repo:
@@ -103,3 +115,5 @@ Add these as secrets, never in the repo:
 - **Anthropic API key** for Claude clip picking.
 - **Cloudflare R2** bucket and keys (`STORAGE_DRIVER=s3`), with CORS allowing PUT from your site and exposing `ETag`.
 - **Postgres** (Supabase or similar).
+- **Paystack** secret key (`PAYSTACK_SECRET_KEY`). Plans are created in Paystack automatically from the prices in `web/src/lib/pricing.ts`. Set the webhook URL to `<your site>/api/billing/webhook/paystack`. The Paystack integration hasn't been run against Paystack yet: test every flow with `sk_test_` keys first (monthly card plan, one-month pass by transfer and USSD, a pack, cancel, resume, a renewal).
+- **Stripe** secret key and webhook signing secret (`STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`); the events to send are listed in `.env.example`.

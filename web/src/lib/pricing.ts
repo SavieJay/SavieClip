@@ -14,9 +14,12 @@ export type Plan = {
   tagline: string;
   price: Record<Currency, number>;
   exportMinutes: number;
-  features: string[];
+  /** Features marked `soon` aren't built yet and are shown as "coming soon", never sold as ready. */
+  features: { text: string; soon?: boolean }[];
   highlight?: boolean;
 };
+
+export type PaidPlan = Plan & { id: Exclude<Plan["id"], "free"> };
 
 export const PLANS: Plan[] = [
   {
@@ -26,10 +29,11 @@ export const PLANS: Plan[] = [
     price: { NGN: 0, USD: 0 },
     exportMinutes: 15,
     features: [
-      "15 export minutes a month",
-      "Unlimited clip finding and previews",
-      "1080p exports with a small corner mark",
-      "Clips never expire",
+      { text: "Topped up to 15 export minutes every month" },
+      { text: "Unlimited clip finding and previews" },
+      { text: "Face-tracked framing, caption editor, brand kit" },
+      { text: "1080p exports with a small corner mark" },
+      { text: "Clips never expire" },
     ],
   },
   {
@@ -38,7 +42,11 @@ export const PLANS: Plan[] = [
     tagline: "For podcasters and solo creators",
     price: { NGN: 9_900, USD: 9 },
     exportMinutes: 120,
-    features: ["120 export minutes a month", "No watermark", "Brand kit", "Custom vocabulary"],
+    features: [
+      { text: "120 export minutes a month, kept if you cancel" },
+      { text: "No corner mark" },
+      { text: "Everything in Free" },
+    ],
   },
   {
     id: "pro",
@@ -47,10 +55,10 @@ export const PLANS: Plan[] = [
     price: { NGN: 24_900, USD: 24 },
     exportMinutes: 400,
     features: [
-      "400 export minutes a month",
-      "Scheduling to YouTube, TikTok, Instagram, Facebook and X",
-      "Posting health alerts",
-      "Priority processing",
+      { text: "400 export minutes a month, kept if you cancel" },
+      { text: "No corner mark" },
+      { text: "Scheduling to YouTube, TikTok, Instagram, Facebook and X", soon: true },
+      { text: "Posting health alerts", soon: true },
     ],
     highlight: true,
   },
@@ -61,10 +69,30 @@ export const PLANS: Plan[] = [
     price: { NGN: 59_000, USD: 59 },
     exportMinutes: 1_000,
     features: [
-      "1,000 export minutes a month",
-      "Approval queue before posting",
-      "Scripture cards and sermon chapters",
-      "Up to 5 team members",
+      { text: "1,000 export minutes a month, kept if you cancel" },
+      { text: "No corner mark" },
+      { text: "Approval queue before posting", soon: true },
+      { text: "Scripture cards and sermon chapters", soon: true },
+      { text: "Up to 5 team members", soon: true },
     ],
   },
 ];
+
+export const paidPlan = (id: string): PaidPlan | undefined =>
+  PLANS.find((p): p is PaidPlan => p.id === id && p.id !== "free");
+
+/** Order of plans, for "highest plan wins" when two overlap during a change of plan. */
+export const PLAN_RANK: Record<Plan["id"], number> = { free: 0, creator: 1, pro: 2, ministry: 3 };
+
+/** One-off top-ups for when a month runs short. Minutes never expire. PLACEHOLDER PRICES. */
+export type Pack = { id: "m60" | "m300"; minutes: number; price: Record<Currency, number> };
+
+export const PACKS: Pack[] = [
+  { id: "m60", minutes: 60, price: { NGN: 5_900, USD: 6 } },
+  { id: "m300", minutes: 300, price: { NGN: 24_900, USD: 24 } },
+];
+
+export const pack = (id: string) => PACKS.find((p) => p.id === id);
+
+/** Prices above are whole naira and dollars; providers want kobo and cents. */
+export const minorUnits = (amount: number) => Math.round(amount * 100);

@@ -133,6 +133,55 @@ await page.click("button:has-text('Save settings')");
 await page.waitForSelector("text=Saved.");
 step("settings saved");
 
+// Billing (needs BILLING_FAKE=true on the server: payments are simulated).
+const minutesLeft = async () => {
+  await page.goto(`${BASE}/billing`);
+  return Number(await page.textContent("[data-testid=minutes-left]"));
+};
+const startMinutes = await minutesLeft();
+await page.goto(`${BASE}/pricing`);
+await page.click("button[role=radio]:has-text('Naira')");
+await page.screenshot({ path: `${OUT}/07-pricing-signed-in.png`, fullPage: true });
+await page.locator("[data-testid=plan-creator] button:has-text('Pay monthly by card')").click();
+await page.waitForURL("**/billing/fake-checkout**");
+await page.click("button:has-text('Pay')");
+await page.waitForSelector("text=Payment received");
+step("paid: " + (await page.textContent("[data-testid=payment-result]")) + " / " + (await page.locator("main p").first().textContent()));
+await page.reload(); // the return page must not grant twice
+const afterUpgrade = await minutesLeft();
+step(`plan: ${await page.textContent("[data-testid=current-plan]")}, minutes ${startMinutes} → ${afterUpgrade}`);
+step("renewal: " + (await page.textContent("[data-testid=renewal]")));
+
+await page.click("button:has-text('Simulate renewal')");
+await page.waitForFunction((m) => Number(document.querySelector("[data-testid=minutes-left]")?.textContent) > m, afterUpgrade);
+step(`after renewal: ${await page.textContent("[data-testid=minutes-left]")} minutes`);
+
+await page.click("button:has-text('Cancel plan')");
+await page.waitForSelector("text=/Cancelled\\. Your plan stays on until/");
+step("cancelled: " + (await page.textContent("[data-testid=renewal]")) + " | plan still: " + (await page.textContent("[data-testid=current-plan]")));
+await page.screenshot({ path: `${OUT}/08-billing-cancelled.png`, fullPage: true });
+await page.click("button:has-text('Resume')");
+await page.waitForSelector("text=/Renews on/");
+step("resumed: " + (await page.textContent("[data-testid=renewal]")));
+
+await page.goto(`${BASE}/pricing`);
+await page.click("button[role=radio]:has-text('Dollars')");
+await page.locator("[data-testid=pack-m60] button:has-text('Buy')").click();
+await page.waitForURL("**/billing/fake-checkout**");
+await page.click("button:has-text('Decline')");
+await page.waitForSelector("text=didn't go through");
+step("declined pack: " + (await page.textContent("[data-testid=payment-result]")));
+await page.goto(`${BASE}/pricing`);
+await page.click("button[role=radio]:has-text('Dollars')");
+await page.locator("[data-testid=pack-m60] button:has-text('Buy')").click();
+await page.waitForURL("**/billing/fake-checkout**");
+await page.click("button:has-text('Pay')");
+await page.waitForSelector("text=Payment received");
+const afterPack = await minutesLeft();
+step(`pack: minutes now ${afterPack}`);
+await page.screenshot({ path: `${OUT}/09-billing.png`, fullPage: true });
+step("ledger: " + (await page.locator("[data-testid=ledger] li").allTextContents()).slice(0, 6).join(" | "));
+
 // Another user must not see this project.
 const projectUrl = (await page.goto(`${BASE}/dashboard`), await page.locator("a[href^='/projects/']").first().getAttribute("href"));
 const other = await browser.newPage();
