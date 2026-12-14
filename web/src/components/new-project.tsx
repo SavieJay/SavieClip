@@ -1,6 +1,6 @@
 "use client";
 
-import { FileVideo, UploadCloud } from "lucide-react";
+import { Clock, FileVideo, UploadCloud } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { CONTENT_TYPES, LANGUAGES } from "@/lib/options";
@@ -9,7 +9,7 @@ import { uploadVideo } from "@/lib/upload-client";
 const formatSize = (bytes: number) =>
   bytes > 1024 ** 3 ? `${(bytes / 1024 ** 3).toFixed(1)} GB` : `${Math.round(bytes / 1024 ** 2)} MB`;
 
-export function NewProject({ defaultLanguage }: { defaultLanguage: string }) {
+export function NewProject({ defaultLanguage, open = true }: { defaultLanguage: string; open?: boolean }) {
   const router = useRouter();
   const input = useRef<HTMLInputElement>(null);
   const [file, setFile] = useState<File | null>(null);
@@ -51,6 +51,21 @@ export function NewProject({ defaultLanguage }: { defaultLanguage: string }) {
   }
 
   const uploading = progress !== null;
+
+  if (!open) {
+    return (
+      <section className="card p-6" aria-labelledby="new-project-title">
+        <h2 id="new-project-title" className="font-display text-xl font-bold">New project</h2>
+        <div className="mt-4 flex gap-3 rounded-2xl bg-paper p-4 text-sm text-ink-soft">
+          <Clock className="mt-0.5 size-5 shrink-0 text-brand" aria-hidden />
+          <p>
+            <strong className="text-ink">Uploads open soon.</strong> We&apos;re finishing setting up video storage. Your account is
+            ready, and you&apos;ll be able to upload here as soon as it&apos;s done.
+          </p>
+        </div>
+      </section>
+    );
+  }
 
   return (
     <form onSubmit={start} className="card p-6">

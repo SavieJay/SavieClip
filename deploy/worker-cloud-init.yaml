@@ -1,0 +1,86 @@
+#cloud-config
+# SavieClip worker on a fresh Ubuntu 24.04 server: Oracle Cloud's Always Free Ampere VM, or any VPS.
+#
+# 1. Fill in the values in /etc/savieclip/worker.env below (docs/DEPLOY.md says where each comes from).
+# 2. Paste this whole file as the server's cloud-init / "user data" script when you create it.
+# 3. Allow incoming TCP 80 and 443 in the server's firewall (on Oracle: the subnet's security list).
+# 4. After a few minutes, read the wake address with: sudo cat /etc/savieclip/wake-url.txt
+#    and set it as WORKER_WAKE_URL on Netlify.
+#
+# Lines in worker.env must be KEY=value with nothing after the value (no trailing comments).
+
+package_update: true
+packages:
+  - docker.io
+
+write_files:
+  - path: /etc/savieclip/worker.env
+    permissions: "0600"
+    content: |
+      # Neon's direct connection string (Connect > untick "Connection pooling"), ending in ?sslmode=require
+      DATABASE_URL=
+      # The same values as on Netlify
+      BETTER_AUTH_URL=https://savieclip.netlify.app
+      STORAGE_SIGNING_SECRET=
+      TOKEN_ENCRYPTION_KEY=
+      WORKER_WAKE_SECRET=
+      # Video storage (any S3-compatible bucket; the same as on Netlify)
+      STORAGE_DRIVER=s3
+      S3_BUCKET=
+      S3_ENDPOINT=
+      S3_REGION=auto
+      S3_ACCESS_KEY_ID=
+      S3_SECRET_ACCESS_KEY=
+      # Optional: real transcripts and Claude-picked clips
+      TRANSCRIBE_PROVIDER=fake
+      TRANSCRIBE_API_KEY=
+      ANTHROPIC_API_KEY=
+      # Sleep up to an hour between jobs so the database can pause
+      WORKER_IDLE_POLL_SECONDS=3600
+
+  - path: /etc/systemd/system/savieclip-worker.service
+    content: |
+      [Unit]
+      Description=SavieClip video worker
+      After=docker.service network-online.target
+      Requires=docker.service
+
+      [Service]
+      Restart=always
+      RestartSec=10
+      ExecStartPre=-/usr/bin/docker pull ghcr.io/saviejay/savieclip-worker:latest
+      ExecStartPre=-/usr/bin/docker rm -f savieclip-worker
+      ExecStart=/usr/bin/docker run --name savieclip-worker --env-file /etc/savieclip/worker.env -p 127.0.0.1:8080:8080 ghcr.io/saviejay/savieclip-worker:latest
+      ExecStop=/usr/bin/docker stop savieclip-worker
+
+      [Install]
+      WantedBy=multi-user.target
+
+  # Restarting once a day picks up the newest worker image.
+  - path: /etc/systemd/system/savieclip-update.service
+    content: |
+      [Unit]
+      Description=Update the SavieClip worker
+      [Service]
+      Type=oneshot
+      ExecStart=/usr/bin/systemctl restart savieclip-worker
+  - path: /etc/systemd/system/savieclip-update.timer
+    content: |
+      [Unit]
+      Description=Update the SavieClip worker daily
+      [Timer]
+      OnCalendar=*-*-* 03:30:00
+      Persistent=true
+      [Install]
+      WantedBy=timers.target
+
+runcmd:
+  - systemctl enable --now docker
+  # HTTPS for the wake address: Caddy gets a certificate for <ip>.sslip.io, a free name that points at this server.
+  - IP=$(curl -fsS https://api.ipify.org) && HOST="$(echo "$IP" | tr . -).sslip.io" && printf '%s {\n\treverse_proxy 127.0.0.1:8080\n}\n' "$HOST" > /etc/savieclip/Caddyfile && echo "https://$HOST/" > /etc/savieclip/wake-url.txt
+  - docker run -d --name caddy --restart always --network host -v /etc/savieclip/Caddyfile:/etc/caddy/Caddyfile -v caddy_data:/data caddy:2
+  # Oracle's Ubuntu images block every port but SSH in iptables as well as in the security list.
+  - iptables -I INPUT 1 -p tcp -m multiport --dports 80,443 -j ACCEPT
+  - netfilter-persistent save || true
+  - systemctl daemon-reload
+  - systemctl enable --now savieclip-worker savieclip-update.timer

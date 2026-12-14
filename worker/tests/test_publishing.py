@@ -294,3 +294,44 @@ def test_meta_error_classes():
     with pytest.raises(RejectedError):
         check_response(res(400, {"error": {"code": 100, "message": "bad video"}}), "x")
     assert check_response(res(200, {"id": "1"}), "x") == {"id": "1"}
+
+
+def test_idle_sleep_waits_for_next_due_job(world):
+    from savieclip_worker.main import idle_seconds
+
+    conn = world["conn"]
+    now = 1_000_000.0
+    # Nothing queued: sleep the whole idle interval.
+    assert idle_seconds(conn, now, burst_until=0, idle_poll=3600) == 3600
+    # Just woken: keep checking every couple of seconds.
+    assert idle_seconds(conn, now, burst_until=now + 5, idle_poll=3600) == 2
+    # A post due in 10 minutes: wake up for it, not an hour later.
+    schedule(world, minutes=10)
+    wait = idle_seconds(conn, now, burst_until=0, idle_poll=3600)
+    assert 590 <= wait <= 600
+    # Never longer than the idle interval.
+    assert idle_seconds(conn, now, burst_until=0, idle_poll=60) == 60
+
+
+def test_wake_endpoint_needs_the_secret(monkeypatch):
+    import http.client
+    import threading
+    from http.server import ThreadingHTTPServer
+
+    from savieclip_worker import main
+    from savieclip_worker.config import settings
+
+    monkeypatch.setattr(type(settings), "wake_secret", property(lambda self: "s3cret"), raising=False)
+    server = ThreadingHTTPServer(("127.0.0.1", 0), main._WakeHandler)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    port = server.server_address[1]
+
+    def post(secret):
+        c = http.client.HTTPConnection("127.0.0.1", port, timeout=5)
+        c.request("POST", "/", headers={"X-Worker-Secret": secret})
+        return c.getresponse().status
+
+    main._wake.clear()
+    assert post("wrong") == 403 and not main._wake.is_set()
+    assert post("s3cret") == 204 and main._wake.is_set()
+    server.shutdown()

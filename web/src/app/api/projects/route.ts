@@ -3,6 +3,7 @@ import { z } from "zod";
 import { db } from "@/db";
 import { projects } from "@/db/schema";
 import { parseBody, route } from "@/lib/api";
+import { uploadsOpen } from "@/lib/env";
 import { CONTENT_TYPES, LANGUAGES, ids } from "@/lib/options";
 import { PART_SIZE, storage } from "@/lib/storage";
 
@@ -21,6 +22,9 @@ const EXTENSIONS = new Set(["mp4", "mov", "m4v", "webm", "mkv", "avi"]);
 
 /** Starts a project and a resumable upload for its video. */
 export const POST = route(async (req, user) => {
+  if (!uploadsOpen) {
+    return NextResponse.json({ error: "Uploads open soon. We're finishing setting up video storage." }, { status: 503 });
+  }
   const input = await parseBody(req, body);
   const ext = input.filename.split(".").pop()?.toLowerCase() ?? "";
   if (!EXTENSIONS.has(ext) && !input.contentType.startsWith("video/")) {

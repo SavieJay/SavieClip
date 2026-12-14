@@ -6,6 +6,7 @@ import { db } from "@/db";
 import { posts, profiles, projects, socialAccounts } from "@/db/schema";
 import { AppHeader } from "@/components/app-header";
 import { NewProject } from "@/components/new-project";
+import { uploadsOpen } from "@/lib/env";
 import { StatusBadge } from "@/components/status-badge";
 import { requireUser } from "@/lib/auth";
 import { creditBalance } from "@/lib/credits";
@@ -75,7 +76,7 @@ export default async function Dashboard() {
         </div>
 
         <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-[1fr_1.2fr] [&>*]:min-w-0">
-          <NewProject defaultLanguage={profile?.defaultLanguage ?? "en"} />
+          <NewProject defaultLanguage={profile?.defaultLanguage ?? "en"} open={uploadsOpen} />
           <section id="projects" aria-labelledby="projects-title">
             <h2 id="projects-title" className="eyebrow mb-3">Your projects</h2>
             {rows.length === 0 ? (

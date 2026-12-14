@@ -51,6 +51,12 @@ class Settings:
 
     caption_font: str = field(default_factory=lambda: _env("CAPTION_FONT", "Inter"))
     concurrency: int = field(default_factory=lambda: int(_env("WORKER_CONCURRENCY", "2")))
+    # Idle mode (production on Neon's free plan). With a wake port set, the worker closes its
+    # database connections between jobs so the database can pause, sleeps until the next job is
+    # due (or at most idle_poll_seconds), and the web app wakes it by POSTing to the port.
+    wake_port: int = field(default_factory=lambda: int(_env("WORKER_WAKE_PORT", "0")))
+    wake_secret: str = field(default_factory=lambda: _env("WORKER_WAKE_SECRET"))
+    idle_poll_seconds: int = field(default_factory=lambda: int(_env("WORKER_IDLE_POLL_SECONDS", "3600")))
     max_source_seconds: int = field(default_factory=lambda: int(_env("MAX_SOURCE_SECONDS", str(4 * 3600 + 15 * 60))))
 
     @property

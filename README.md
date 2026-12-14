@@ -45,6 +45,10 @@ Sign up → upload → transcribe → AI picks clips with reasons → preview �
 | Send to my phone: QR code opens the video and caption on a phone, no sign-in; share straight to WhatsApp Status | ✅ |
 | Chrome extension, YouTube import | ⏳ stage 6 |
 
+## Deploying
+
+See [docs/DEPLOY.md](docs/DEPLOY.md): Netlify for the web app, Neon for the database, and a Docker container for the worker (free on Oracle Cloud's Always Free VM). In production, the worker sleeps between jobs so Neon's free database can pause.
+
 ## How it fits together
 
 ```
