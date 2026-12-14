@@ -2,7 +2,8 @@
 # rules, so this sets the upload rule through B2's API. Run it once (Actions → "B2 bucket CORS" → Run
 # workflow), or again if the site's address changes.
 # Needs two repository secrets from a B2 application key that can change buckets (access to all buckets):
-# B2_ADMIN_KEY_ID and B2_ADMIN_APP_KEY. The key can be deleted in B2 afterwards.
+# B2_ADMIN_KEY_ID and B2_ADMIN_APP_KEY. The key can be deleted in B2 afterwards. Pushing a change to this
+# file also runs it.
 name: B2 bucket CORS
 
 on:
