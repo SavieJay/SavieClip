@@ -168,6 +168,10 @@ function s3Storage(): Storage {
   const client = new S3Client({
     region: env.S3_REGION,
     endpoint: env.S3_ENDPOINT,
+    // Otherwise the SDK signs a checksum into every presigned upload URL, computed over an empty body, so the
+    // browser's real upload never matches it. Backblaze B2, R2 and others also don't support every checksum.
+    requestChecksumCalculation: "WHEN_REQUIRED",
+    responseChecksumValidation: "WHEN_REQUIRED",
     credentials:
       env.S3_ACCESS_KEY_ID && env.S3_SECRET_ACCESS_KEY
         ? { accessKeyId: env.S3_ACCESS_KEY_ID, secretAccessKey: env.S3_SECRET_ACCESS_KEY }

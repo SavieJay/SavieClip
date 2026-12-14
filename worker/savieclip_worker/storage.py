@@ -36,6 +36,7 @@ def _s3_client():
     global _s3
     if _s3 is None:
         import boto3
+        from botocore.config import Config
 
         _s3 = boto3.client(
             "s3",
@@ -43,6 +44,8 @@ def _s3_client():
             region_name=settings.s3_region,
             aws_access_key_id=settings.s3_access_key_id or None,
             aws_secret_access_key=settings.s3_secret_access_key or None,
+            # Checksums only where S3 requires them: not every S3-compatible store (B2, R2) accepts the new defaults.
+            config=Config(request_checksum_calculation="when_required", response_checksum_validation="when_required"),
         )
     return _s3
 
