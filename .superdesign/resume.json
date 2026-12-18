@@ -1,0 +1,17 @@
+{
+  "projectId": "c8129e51-a3a3-4d56-bba8-0cbe62ea8105",
+  "brandAssets": { "logo": { "assetKey": "web-src-components-logo.tsx", "url": "https://vgbujcuwptvheqijyjbe.supabase.co/storage/v1/object/public/hmac-uploads/projects/c8129e51-a3a3-4d56-bba8-0cbe62ea8105/brand-assets/web-src-components-logo.tsx/logo.svg" } },
+  "model": "gemini-3.1-pro",
+  "targets": {
+    "landing": {
+      "source": "web/src/app/page.tsx",
+      "baselineDraftId": "b8fa5198-01ee-4f64-94a7-68627ba87db7",
+      "activeDraftId": "b8fa5198-01ee-4f64-94a7-68627ba87db7",
+      "branches": [
+        { "draftId": "8aa957e9-7933-46c4-81bb-e9f6494310da", "description": "Cinematic: aurora hero, phone mockup with karaoke captions, marquee, glass chips" },
+        { "draftId": "19f618f9-3027-4395-b9f6-d98667d68ad7", "description": "Editorial motion: big type, timeline-to-clips demo, asymmetric bento, scroll progress" }
+      ],
+      "contextFiles": [".superdesign/design-system.md", "web/src/app/globals.css", "web/src/app/page.tsx", "web/src/components/logo.tsx"]
+    }
+  }
+}
