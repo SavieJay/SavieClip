@@ -47,13 +47,18 @@ export default async function Notifications() {
             const [tone, Icon] = TONE[n.kind] ?? ["bg-paper text-ink-soft", Info];
             const inner = (
               <>
-                <span className={`grid size-10 shrink-0 place-items-center rounded-xl ${tone}`} aria-hidden>
+                <span className={`grid size-10 shrink-0 place-items-center rounded-xl transition-transform duration-300 group-hover:-rotate-6 group-hover:scale-110 ${tone}`} aria-hidden>
                   <Icon className="size-5" />
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className={`flex items-center gap-2 text-base ${n.readAt ? "font-medium" : "font-semibold"}`}>
                     {n.title}
-                    {!n.readAt && <span className="size-2 rounded-full bg-brand" aria-label="New" />}
+                    {!n.readAt && (
+                      <span className="relative flex size-2" role="img" aria-label="New">
+                        <span className="live-ping absolute inline-flex size-full rounded-full bg-brand opacity-70" />
+                        <span className="relative inline-flex size-2 rounded-full bg-brand" />
+                      </span>
+                    )}
                   </span>
                   <span className="block text-sm text-ink-soft">{n.body}</span>
                   <span className="mt-1.5 block text-sm text-ink-soft">
@@ -62,7 +67,7 @@ export default async function Notifications() {
                 </span>
               </>
             );
-            const cls = `card flex gap-3.5 p-4 ${n.link ? "tile" : ""} ${n.readAt ? "" : "ring-1 ring-brand/20"}`;
+            const cls = `card group flex gap-3.5 p-4 transition duration-300 hover:-translate-y-0.5 hover:shadow-lift ${n.link ? "tile" : ""} ${n.readAt ? "" : "ring-1 ring-brand/20"}`;
             return (
               <li key={n.id}>
                 {n.link ? (

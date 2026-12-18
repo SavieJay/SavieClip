@@ -38,8 +38,8 @@ export function SettingsForm({ initial, plan, minutesLeft }: { initial: Values; 
   }
 
   return (
-    <form onSubmit={save} className="mt-8 space-y-6">
-      <section className="card p-6">
+    <form onSubmit={save} className="stagger mt-8 space-y-6">
+      <section className="card p-6 transition-shadow duration-300 focus-within:shadow-lift">
         <h2 className="font-display text-xl font-bold"><label htmlFor="vocab">Words to get right</label></h2>
         <p className="mt-1 text-sm text-ink-soft">
           Names and terms the captions should always spell correctly: your pastor or host, your church or show, places,
@@ -55,7 +55,7 @@ export function SettingsForm({ initial, plan, minutesLeft }: { initial: Values; 
         />
       </section>
 
-      <section className="card grid gap-5 p-6 sm:grid-cols-2">
+      <section className="card grid gap-5 p-6 transition-shadow duration-300 focus-within:shadow-lift sm:grid-cols-2">
         <div>
           <label className="label" htmlFor="lang">Usual spoken language</label>
           <select
@@ -83,7 +83,7 @@ export function SettingsForm({ initial, plan, minutesLeft }: { initial: Values; 
         </div>
       </section>
 
-      <section className="card p-6">
+      <section className="card p-6 transition-shadow duration-300 focus-within:shadow-lift">
         <h2 className="font-display text-xl font-bold">Scripture cards</h2>
         <p className="mt-1 text-sm text-ink-soft">
           When a clip mentions a verse, like “John 3:16” or “Romans chapter 8 verse 28”, show the words on screen. You can
@@ -110,7 +110,7 @@ export function SettingsForm({ initial, plan, minutesLeft }: { initial: Values; 
         </select>
       </section>
 
-      <section className="card p-6">
+      <section className="card p-6 transition-shadow duration-300 focus-within:shadow-lift">
         <h2 className="font-display text-xl font-bold">Approval before posting</h2>
         <p className="mt-1 text-sm text-ink-soft">
           Send each clip to your pastor, producer or client as a link. They watch it on their phone and approve it or ask
@@ -135,7 +135,7 @@ export function SettingsForm({ initial, plan, minutesLeft }: { initial: Values; 
         />
       </section>
 
-      <section className="card p-6">
+      <section className="card p-6 transition-shadow duration-300 focus-within:shadow-lift">
         <h2 className="font-display text-xl font-bold">Plan</h2>
         <p className="mt-1 text-sm text-ink-soft">
           You&apos;re on the <strong className="capitalize text-ink">{plan}</strong> plan with {minutesLeft} export minutes left.{" "}

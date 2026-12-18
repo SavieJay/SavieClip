@@ -43,10 +43,14 @@ export default async function Pricing() {
         </header>
       )}
       <main className="mx-auto w-full max-w-6xl flex-1 px-5 py-14">
-        <div className="max-w-2xl">
-          <p className="eyebrow">Pricing</p>
-          <h1 className="mt-2 font-display text-4xl font-extrabold tracking-tight md:text-5xl">Simple, honest pricing</h1>
-          <p className="mt-4 text-lg leading-relaxed text-ink-soft">
+        <div className="relative max-w-2xl">
+          <div aria-hidden className="pointer-events-none absolute -left-10 -top-14 -z-10 h-48 w-[28rem] max-w-full opacity-30">
+            <div className="aurora-a absolute left-0 top-0 size-48 rounded-full bg-flame/50 blur-[80px]" />
+            <div className="aurora-b absolute left-40 top-6 size-40 rounded-full bg-glow/50 blur-[80px]" />
+          </div>
+          <p className="eyebrow blur-rise">Pricing</p>
+          <h1 className="blur-rise mt-2 [animation-delay:80ms] font-display text-4xl font-extrabold tracking-tight md:text-5xl">Simple, honest pricing</h1>
+          <p className="blur-rise mt-4 text-lg leading-relaxed text-ink-soft [animation-delay:160ms]">
             Finding and previewing clips is always free. You only use export minutes when you download a finished clip,
             and a failed export is refunded automatically. Unused minutes never disappear when you cancel.
           </p>

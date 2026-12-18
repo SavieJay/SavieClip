@@ -49,12 +49,16 @@ export default async function ApprovalPage({ params }: PageProps<"/a/[token]">) 
   const decided = clip.approvalRev === link.rev && (clip.approvalStatus === "approved" || clip.approvalStatus === "changes_requested");
 
   return (
-    <main className="mx-auto w-full max-w-md px-4 py-6">
+    <main className="relative mx-auto w-full max-w-md px-4 py-6">
+      <div aria-hidden className="pointer-events-none fixed inset-0 -z-10 overflow-hidden opacity-30">
+        <div className="aurora-a absolute -left-20 top-10 size-72 rounded-full bg-flame/50 blur-[90px]" />
+        <div className="aurora-b absolute -right-16 top-1/3 size-72 rounded-full bg-glow/50 blur-[90px]" />
+      </div>
       <Logo />
       <p className="mt-6 text-sm font-medium text-ink-soft">From “{project.title}”</p>
       <h1 className="mt-1 font-display text-2xl font-extrabold leading-tight">{clip.title}</h1>
       {videoUrl ? (
-        <video src={videoUrl} controls playsInline preload="metadata" className="mt-4 max-h-[60dvh] w-full rounded-3xl bg-stage shadow-card" />
+        <video src={videoUrl} controls playsInline preload="metadata" className="blur-rise mt-4 max-h-[60dvh] w-full rounded-3xl bg-stage shadow-[0_20px_50px_rgb(242_84_45/0.25)] [animation-delay:120ms]" />
       ) : (
         <p className="mt-4 rounded-3xl bg-paper p-6 text-center text-sm text-ink-soft">The preview is still being made. Refresh in a minute.</p>
       )}

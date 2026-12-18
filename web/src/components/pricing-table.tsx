@@ -43,14 +43,14 @@ export function PricingTable({
         {PLANS.map((plan) => {
           const current = currentPlan === plan.id;
           return (
-            <div key={plan.id} className={`card relative flex flex-col p-6 ${plan.highlight ? "ring-2 ring-brand lg:-mt-2 lg:mb-2" : ""}`} data-testid={`plan-${plan.id}`}>
+            <div key={plan.id} className={`card group relative flex flex-col p-6 transition duration-300 hover:-translate-y-1 hover:shadow-lift ${plan.highlight ? "popular ring-2 ring-brand lg:-mt-2 lg:mb-2" : ""}`} data-testid={`plan-${plan.id}`}>
               <div className="flex items-center justify-between">
                 <h2 className="font-display text-xl font-bold">{plan.name}</h2>
-                {plan.highlight && <span className="chip bg-brand text-white">Most popular</span>}
+                {plan.highlight && <span className="chip sheen-bg bg-brand text-white">Most popular</span>}
               </div>
               <p className="mt-1 text-sm text-ink-soft">{plan.tagline}</p>
               <p className="mt-5">
-                <span className="font-display text-4xl font-extrabold tracking-tight">{formatMoney(plan.price[currency], currency)}</span>
+                <span key={currency} className="rise inline-block font-display text-4xl font-extrabold tracking-tight">{formatMoney(plan.price[currency], currency)}</span>
                 <span className="text-sm text-ink-soft"> / month</span>
               </p>
               <ul className="mt-5 flex-1 space-y-2 text-sm">
@@ -111,7 +111,7 @@ export function PricingTable({
         <p className="mt-1 text-sm text-ink-soft">Top up any time, on any plan. Minutes never expire.</p>
         <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {PACKS.map((p) => (
-            <div key={p.id} className="card flex items-center justify-between gap-5 p-5" data-testid={`pack-${p.id}`}>
+            <div key={p.id} className="card flex items-center justify-between gap-5 p-5 transition duration-300 hover:-translate-y-0.5 hover:shadow-lift" data-testid={`pack-${p.id}`}>
               <div>
                 <p className="font-display text-lg font-bold">{p.minutes} minutes</p>
                 <p className="text-sm text-ink-soft">{formatMoney(p.price[currency], currency)}</p>

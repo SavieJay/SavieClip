@@ -42,10 +42,14 @@ export default async function PhonePage({ params }: PageProps<"/p/[token]">) {
   ]);
 
   return (
-    <main className="mx-auto w-full max-w-md px-4 py-6">
+    <main className="relative mx-auto w-full max-w-md px-4 py-6">
+      <div aria-hidden className="pointer-events-none fixed inset-0 -z-10 overflow-hidden opacity-30">
+        <div className="aurora-a absolute -left-20 top-10 size-72 rounded-full bg-flame/50 blur-[90px]" />
+        <div className="aurora-b absolute -right-16 top-1/3 size-72 rounded-full bg-glow/50 blur-[90px]" />
+      </div>
       <Logo />
       <h1 className="mt-5 font-display text-2xl font-extrabold leading-tight">{row.title}</h1>
-      <video src={videoUrl} controls playsInline preload="metadata" className="mt-4 max-h-[60dvh] w-full rounded-3xl bg-stage shadow-card" />
+      <video src={videoUrl} controls playsInline preload="metadata" className="blur-rise mt-4 max-h-[60dvh] w-full rounded-3xl bg-stage shadow-[0_20px_50px_rgb(242_84_45/0.25)] [animation-delay:120ms]" />
       <PhoneShare videoUrl={videoUrl} downloadUrl={downloadUrl} fileName={fileName} caption={post?.caption ?? row.title} />
     </main>
   );
