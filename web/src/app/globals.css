@@ -303,3 +303,25 @@ div:has(> .label + * > :focus) > .label { color: var(--color-brand); transition:
 @media (prefers-reduced-motion: no-preference) {
   .live-ping { animation: ping 1.4s cubic-bezier(0, 0, 0.2, 1) infinite; }
 }
+
+/* ---------- Calendar ---------- */
+.skeleton {
+  background: linear-gradient(110deg, var(--color-line) 30%, color-mix(in srgb, var(--color-line) 40%, white) 50%, var(--color-line) 70%) 0 0 / 200% 100%;
+}
+/* Vertical line joining the days of the schedule. */
+.timeline { position: relative; }
+.timeline::before {
+  content: "";
+  position: absolute;
+  left: 7px;
+  top: 0.5rem;
+  bottom: 0.5rem;
+  width: 2px;
+  border-radius: 2px;
+  background: linear-gradient(to bottom, var(--color-flame), var(--color-glow) 30%, var(--color-line) 60%);
+}
+@keyframes nudge { 0%, 100% { transform: rotate(0); } 20% { transform: rotate(-12deg); } 40% { transform: rotate(10deg); } 60% { transform: rotate(-6deg); } }
+@media (prefers-reduced-motion: no-preference) {
+  .skeleton { animation: shimmer 1.6s linear infinite; }
+  .nudge { animation: nudge 1.2s ease-in-out 0.6s 2; }
+}

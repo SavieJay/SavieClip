@@ -43,7 +43,14 @@ export function CalendarView({ posts, focus }: { posts: CalendarPost[]; focus: s
   useEffect(() => {
     if (ready && focus) document.getElementById(`post-${focus}`)?.scrollIntoView({ block: "center" });
   }, [ready, focus]);
-  if (!ready) return <p className="mt-8 text-sm text-ink-soft">Loading…</p>;
+  if (!ready)
+    return (
+      <div className="mt-8 space-y-3" role="status" aria-label="Loading">
+        {[0, 1, 2].map((i) => (
+          <div key={i} className="skeleton h-24 rounded-3xl" style={{ animationDelay: `${i * 0.15}s` }} />
+        ))}
+      </div>
+    );
 
   const failed = posts.filter((p) => p.status === "failed");
   const upcoming = posts.filter((p) => p.status === "scheduled" || p.status === "publishing");
@@ -58,24 +65,29 @@ export function CalendarView({ posts, focus }: { posts: CalendarPost[]; focus: s
     <div className="mt-8 space-y-10">
       {failed.length > 0 && (
         <section>
-          <h2 className="flex items-center gap-2 font-display text-xl font-extrabold text-bad"><AlertTriangle className="size-5" aria-hidden /> Needs attention</h2>
-          <div className="mt-3 space-y-3">{failed.map((p) => <PostCard key={p.id} post={p} focus={p.id === focus} />)}</div>
+          <h2 className="flex items-center gap-2 font-display text-xl font-extrabold text-bad"><AlertTriangle className="nudge size-5" aria-hidden /> Needs attention</h2>
+          <div className="stagger mt-3 space-y-3">{failed.map((p) => <PostCard key={p.id} post={p} focus={p.id === focus} />)}</div>
         </section>
       )}
       <section>
         <h2 className="font-display text-xl font-extrabold">Coming up</h2>
         {upcoming.length === 0 && <p className="mt-2 text-sm text-ink-soft">Nothing scheduled.</p>}
-        {[...days].map(([day, list]) => (
-          <div key={day} className="mt-5">
-            <h3 className="eyebrow">{day}</h3>
-            <div className="mt-2 space-y-3">{list.map((p) => <PostCard key={p.id} post={p} focus={p.id === focus} />)}</div>
-          </div>
-        ))}
+        <div className="timeline mt-5 space-y-6">
+          {[...days].map(([day, list], i) => (
+            <div key={day} className="relative pl-7">
+              <span aria-hidden className={`absolute left-0 top-1 grid size-4 place-items-center rounded-full ring-4 ring-paper ${i === 0 ? "bg-flame" : "bg-line"}`}>
+                {i === 0 && <span className="live-ping absolute inline-flex size-full rounded-full bg-flame opacity-60" />}
+              </span>
+              <h3 className={`eyebrow ${i === 0 ? "text-brand" : ""}`}>{day}</h3>
+              <div className="stagger mt-2 space-y-3">{list.map((p) => <PostCard key={p.id} post={p} focus={p.id === focus} />)}</div>
+            </div>
+          ))}
+        </div>
       </section>
       {done.length > 0 && (
         <section>
           <h2 className="font-display text-xl font-extrabold">Posted <span className="font-body text-base font-medium text-ink-soft">last 30 days</span></h2>
-          <div className="mt-3 space-y-3">{done.map((p) => <PostCard key={p.id} post={p} focus={p.id === focus} />)}</div>
+          <div className="stagger mt-3 space-y-3">{done.map((p) => <PostCard key={p.id} post={p} focus={p.id === focus} />)}</div>
         </section>
       )}
     </div>
@@ -115,7 +127,7 @@ function PostCard({ post, focus }: { post: CalendarPost; focus: boolean }) {
 
   const label = PLATFORMS[post.account.platform].label;
   return (
-    <article id={`post-${post.id}`} data-export={post.exportId} className={`card p-4 sm:p-5 ${focus ? "ring-2 ring-brand" : ""}`}>
+    <article id={`post-${post.id}`} data-export={post.exportId} className={`card p-4 transition duration-300 hover:-translate-y-0.5 hover:shadow-lift sm:p-5 ${focus ? "ring-2 ring-brand" : ""}`}>
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0">
           <p className="text-sm">
@@ -128,7 +140,7 @@ function PostCard({ post, focus }: { post: CalendarPost; focus: boolean }) {
       </div>
 
       {mode === "edit" ? (
-        <div className="mt-3 space-y-3">
+        <div className="rise mt-3 space-y-3">
           <input type="datetime-local" className="field sm:w-auto" value={at} onChange={(e) => setAt(e.target.value)} aria-label="New time" />
           <textarea className="field min-h-24" value={caption} onChange={(e) => setCaption(e.target.value)} aria-label="Caption" />
           <p className={`text-sm ${problems.length ? "text-bad" : "text-ink-soft"}`}>
@@ -169,7 +181,7 @@ function PostCard({ post, focus }: { post: CalendarPost; focus: boolean }) {
       {error && <p role="alert" className="mt-2 text-sm text-bad">{error}</p>}
 
       {mode === "phone" && (
-        <div className="mt-3 border-t border-line pt-3">
+        <div className="rise mt-3 border-t border-line pt-3">
           <PhonePanel exportId={post.exportId} postId={post.id} />
         </div>
       )}
