@@ -297,3 +297,9 @@ div:has(> .label + * > :focus) > .label { color: var(--color-brand); transition:
   .skeleton-dark { animation: shimmer 1.8s linear infinite; }
   .ai-glow::before { animation: aurora 14s ease-in-out infinite; }
 }
+
+/* "Live" dot that pings outwards (brand kit preview). */
+@keyframes ping { 75%, 100% { transform: scale(2.2); opacity: 0; } }
+@media (prefers-reduced-motion: no-preference) {
+  .live-ping { animation: ping 1.4s cubic-bezier(0, 0, 0.2, 1) infinite; }
+}

@@ -74,8 +74,8 @@ export function BrandForm({
 
   return (
     <form onSubmit={save} className="mt-8 grid grid-cols-1 gap-8 lg:grid-cols-[1fr_340px] [&>*]:min-w-0">
-      <div className="space-y-6">
-        <section className="card space-y-5 p-6">
+      <div className="stagger space-y-6">
+        <section className="card space-y-5 p-6 transition-shadow duration-300 focus-within:shadow-lift">
           <h2 className="font-display text-xl font-bold">Captions</h2>
           <div className="grid gap-5 sm:grid-cols-2">
             <div>
@@ -116,11 +116,11 @@ export function BrandForm({
               {customColours && (
                 <div className="mt-2 flex flex-wrap gap-4 text-sm">
                   <label className="flex items-center gap-2">
-                    <input type="color" className="size-10 cursor-pointer rounded-xl border border-line bg-white p-1" value={v.textColor ?? defaults.text} onChange={(e) => set("textColor", e.target.value)} />
+                    <input type="color" className="size-10 cursor-pointer rounded-xl border border-line bg-white p-1 transition-transform duration-200 hover:scale-110" value={v.textColor ?? defaults.text} onChange={(e) => set("textColor", e.target.value)} />
                     Text
                   </label>
                   <label className="flex items-center gap-2">
-                    <input type="color" className="size-10 cursor-pointer rounded-xl border border-line bg-white p-1" value={v.highlightColor ?? defaults.highlight}
+                    <input type="color" className="size-10 cursor-pointer rounded-xl border border-line bg-white p-1 transition-transform duration-200 hover:scale-110" value={v.highlightColor ?? defaults.highlight}
                       onChange={(e) => set("highlightColor", e.target.value)} />
                     Spoken word
                   </label>
@@ -130,7 +130,7 @@ export function BrandForm({
           </div>
         </section>
 
-        <section className="card space-y-5 p-6">
+        <section className="card space-y-5 p-6 transition-shadow duration-300 focus-within:shadow-lift">
           <div>
             <h2 className="font-display text-xl font-bold">Logo</h2>
             <p className="mt-1 text-sm text-ink-soft">A PNG with a transparent background looks best. Up to 2 MB.</p>
@@ -165,7 +165,7 @@ export function BrandForm({
           )}
         </section>
 
-        <section className="card p-6">
+        <section className="card p-6 transition-shadow duration-300 focus-within:shadow-lift">
           <label className="font-display text-xl font-bold" htmlFor="end">End card</label>
           <p className="mt-1 text-sm text-ink-soft">
             Shown over the last 3 seconds of every clip. Tell people where to find you: service times, your handle, a website.
@@ -182,10 +182,22 @@ export function BrandForm({
         </div>
       </div>
 
-      <aside className="rounded-3xl bg-stage p-5 lg:sticky lg:top-6 lg:self-start">
-        <p className="mb-3 text-center text-sm font-medium text-white/70">Live preview</p>
-        <Preview v={v} logoUrl={logoUrl} fontFamily={fontFamilies[v.font]} showEnd={showEnd} />
-        <div className="mt-4 flex justify-center gap-2">
+      <aside className="blur-rise relative overflow-hidden rounded-3xl bg-stage p-5 shadow-lift [animation-delay:150ms] lg:sticky lg:top-6 lg:self-start">
+        <div aria-hidden className="pointer-events-none absolute inset-0">
+          <div className="aurora-a absolute -right-16 -top-16 size-56 rounded-full bg-flame/30 blur-[70px]" />
+          <div className="aurora-b absolute -bottom-16 -left-10 size-48 rounded-full bg-glow/15 blur-[70px]" />
+        </div>
+        <p className="relative mb-3 flex items-center justify-center gap-2 text-sm font-medium text-white/80">
+          <span aria-hidden className="relative flex size-2">
+            <span className="live-ping absolute inline-flex size-full rounded-full bg-flame opacity-75" />
+            <span className="relative inline-flex size-2 rounded-full bg-flame" />
+          </span>
+          Live preview
+        </p>
+        <div className="relative rounded-[1.6rem] p-1.5 ring-1 ring-white/10">
+          <Preview v={v} logoUrl={logoUrl} fontFamily={fontFamilies[v.font]} showEnd={showEnd} />
+        </div>
+        <div className="relative mt-4 flex justify-center gap-2">
           <button type="button" aria-pressed={!showEnd} className={`btn-sm ${showEnd ? "btn-ghost" : "btn-primary"}`} onClick={() => setShowEnd(false)}>
             Captions
           </button>
@@ -236,7 +248,7 @@ function Preview({ v, logoUrl, fontFamily, showEnd }: { v: BrandValues; logoUrl:
       )}
 
       {end ? (
-        <div className="absolute inset-0 flex items-center justify-center px-[8%] text-center">
+        <div className="rise absolute inset-0 flex items-center justify-center px-[8%] text-center">
           <span className="bg-black/60 px-[3cqw] py-[1.5cqw] text-white" style={{ fontFamily, fontSize: "7.5cqw", lineHeight: 1.25 }}>
             {v.endCardText}
           </span>
@@ -247,7 +259,7 @@ function Preview({ v, logoUrl, fontFamily, showEnd }: { v: BrandValues; logoUrl:
           <span className={style === "boxed" ? "box-decoration-clone bg-[#101014]/80 px-[1.5cqw]" : ""}
             style={style === "boxed" ? undefined : { WebkitTextStroke: `${size * 6}cqw #000`, paintOrder: "stroke fill" }}>
             {SAMPLE.map((w, i) => (
-              <span key={i} style={i === active ? { color: highlight } : undefined}>
+              <span key={i} className="transition-colors duration-200" style={i === active ? { color: highlight } : undefined}>
                 {style === "bold" ? w.toUpperCase() : w}{i < SAMPLE.length - 1 ? " " : ""}
               </span>
             ))}
