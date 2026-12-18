@@ -1,6 +1,6 @@
 "use client";
 
-import { AlertTriangle, ChevronLeft, Download, FileText, PencilLine, Send, Sparkles, Trash2 } from "lucide-react";
+import { AlertTriangle, CheckCircle2, ChevronLeft, Download, FileText, PencilLine, Send, Sparkles, Trash2 } from "lucide-react";
 import { ApprovalPanel } from "./approval-panel";
 import { ChapterList } from "./chapter-list";
 import { ScripturePanel } from "./scripture-panel";
@@ -77,12 +77,16 @@ export function ProjectView({ initial }: { initial: View }) {
       <Link href="/dashboard" className="-ml-2 inline-flex min-h-10 items-center gap-1 rounded-full px-2 text-sm font-medium text-ink-soft hover:text-ink">
         <ChevronLeft className="size-4" aria-hidden /> All projects
       </Link>
-      <div className="mt-2 flex flex-wrap items-center gap-3">
-        <h1 className="font-display text-3xl font-extrabold tracking-tight md:text-4xl">{project.title}</h1>
-        <StatusBadge status={project.status} />
+      <div className="relative mt-2 flex flex-wrap items-center gap-3">
+        <div aria-hidden className="pointer-events-none absolute -left-10 -top-14 -z-10 h-40 w-96 max-w-full opacity-30">
+          <div className="aurora-a absolute left-0 top-0 size-40 rounded-full bg-flame/50 blur-[80px]" />
+          <div className="aurora-b absolute left-32 top-4 size-36 rounded-full bg-glow/50 blur-[80px]" />
+        </div>
+        <h1 className="blur-rise font-display text-3xl font-extrabold tracking-tight md:text-4xl">{project.title}</h1>
+        <span className="blur-rise [animation-delay:120ms]"><StatusBadge status={project.status} /></span>
       </div>
       {project.durationSec && (
-        <p className="mt-1 text-sm text-ink-soft">
+        <p className="blur-rise mt-1 text-sm text-ink-soft [animation-delay:180ms]">
           {fmt(project.durationSec)} long · {view.clips.length} clips
         </p>
       )}
@@ -202,17 +206,31 @@ function Processing({ detail, status, imported }: { detail: string | null; statu
   // An import waiting in the queue hasn't started copying yet: show the first step as current.
   const current = Math.max(0, steps.findIndex(([s]) => s === (imported && status === "queued" ? "importing" : status)));
   return (
-    <div className="card mt-8 p-6">
-      <ol className="flex flex-wrap gap-6 text-sm">
+    <div className="relative mt-8 overflow-hidden rounded-3xl bg-ink p-6 text-white shadow-lift sm:p-8">
+      <div aria-hidden className="pointer-events-none absolute inset-0">
+        <div className="aurora-a absolute -right-16 -top-20 size-72 rounded-full bg-flame/30 blur-[80px]" />
+        <div className="aurora-b absolute -bottom-24 left-1/3 size-60 rounded-full bg-glow/15 blur-[80px]" />
+      </div>
+      <div aria-hidden className="wave relative flex h-14 items-end justify-between">
+        {Array.from({ length: 40 }, (_, i) => (
+          <span key={i} className="w-1 rounded-full bg-gradient-to-t from-flame to-glow sm:w-1.5" style={{ height: `${25 + ((i * 37) % 70)}%`, animationDelay: `${(i % 10) * -0.12}s` }} />
+        ))}
+      </div>
+      <ol className="relative mt-6 grid grid-cols-3 gap-3 text-sm">
         {steps.map(([s, label], i) => (
-          <li key={s} className={`flex items-center gap-2 ${i <= current ? "text-ink" : "text-ink-soft/60"}`}>
-            <span className={`size-2.5 rounded-full ${i < current ? "bg-ok" : i === current ? "animate-pulse bg-brand motion-reduce:animate-none" : "bg-line"}`} />
-            {label}
+          <li key={s} className="[animation:none]">
+            <span className="block h-1.5 overflow-hidden rounded-full bg-white/15">
+              <span className={`block h-full rounded-full bg-gradient-to-r from-flame to-glow ${i < current ? "w-full" : i === current ? "fill-bar" : "w-0"}`} />
+            </span>
+            <span className={`mt-2 flex items-center gap-1.5 ${i <= current ? "text-white" : "text-white/45"}`}>
+              {i < current && <CheckCircle2 className="size-4 text-glow" aria-hidden />}
+              {label}
+            </span>
           </li>
         ))}
       </ol>
-      <p className="mt-4 text-sm text-ink-soft"><span className="sheen">{detail ?? "Working on it…"}</span></p>
-      <p className="mt-1 text-sm text-ink-soft">
+      <p className="relative mt-5 font-medium"><span className="sheen">{detail ?? "Working on it…"}</span></p>
+      <p className="relative mt-1 text-sm text-white/70">
         You can leave this page. A one-hour video usually takes a few minutes.
       </p>
     </div>
@@ -223,16 +241,16 @@ function TopicSearch({ detail, onSearch }: { projectId: string; detail: string |
   const [focus, setFocus] = useState("");
   const searching = isSearching(detail);
   return (
-    <div className="mt-8 rounded-3xl bg-violet-soft p-4 ring-1 ring-violet/15 sm:p-5">
-      <label htmlFor="topic" className="mb-2 flex items-center gap-2 text-sm font-semibold text-violet">
-        <Sparkles className="size-4" aria-hidden /> Find a clip about anything said in this video
+    <div className="ai-glow relative mt-8 overflow-hidden rounded-3xl bg-violet-soft p-4 ring-1 ring-violet/15 transition-shadow duration-300 focus-within:shadow-[0_0_0_6px_rgb(109_40_217/0.08)] sm:p-5">
+      <label htmlFor="topic" className="relative mb-2 flex items-center gap-2 text-sm font-semibold text-violet">
+        <Sparkles className="twinkle size-4" aria-hidden /> Find a clip about anything said in this video
       </label>
       <form
         onSubmit={(e) => {
           e.preventDefault();
           onSearch(focus.trim());
         }}
-        className="flex flex-col gap-3 sm:flex-row"
+        className="relative flex flex-col gap-3 sm:flex-row"
       >
         <input
           id="topic"
@@ -295,16 +313,16 @@ function ClipCard({
   };
 
   return (
-    <article id={`clip-${clip.id}`} className="card flex scroll-mt-24 flex-col overflow-hidden" data-testid="clip-card">
+    <article id={`clip-${clip.id}`} className="card flex scroll-mt-24 flex-col overflow-hidden transition duration-300 hover:-translate-y-1 hover:shadow-lift" data-testid="clip-card">
       <div className="relative aspect-[9/16] max-h-[460px] bg-stage">
         {clip.previewUrl && clip.previewStatus === "ready" ? (
           <video src={clip.previewUrl} controls playsInline preload="metadata" className="h-full w-full object-contain" />
         ) : (
-          <div className="grid h-full place-items-center px-6 text-center text-sm text-white/60">
+          <div className={`grid h-full place-items-center px-6 text-center text-sm text-white/60 ${clip.previewStatus === "failed" ? "" : "skeleton-dark"}`}>
             {clip.previewStatus === "failed" ? "Preview couldn't be made." : <span className="sheen">Making a preview…</span>}
           </div>
         )}
-        <span className="chip absolute left-3 top-3 bg-black/60 text-white">{fmt(length)}</span>
+        <span className="chip absolute left-3 top-3 bg-black/50 text-white backdrop-blur-sm">{fmt(length)}</span>
         {clip.focus && (
           <span className="chip absolute right-3 top-3 max-w-[60%] truncate bg-glow text-ink">
             {clip.focus}
@@ -321,7 +339,7 @@ function ClipCard({
 
         <dl className="mt-4 space-y-2 rounded-2xl bg-violet-soft/60 p-3.5 text-sm ring-1 ring-violet/10">
           <p className="chip -ml-1 mb-1 bg-white text-violet">
-            <Sparkles className="size-3" aria-hidden /> Why this clip
+            <Sparkles className="twinkle size-3" aria-hidden /> Why this clip
           </p>
           <div>
             <dt className="inline font-semibold">Hook: </dt>
