@@ -139,7 +139,7 @@ export function SettingsForm({ initial, plan, minutesLeft }: { initial: Values; 
         <h2 className="font-display text-xl font-bold">Plan</h2>
         <p className="mt-1 text-sm text-ink-soft">
           You&apos;re on the <strong className="capitalize text-ink">{plan}</strong> plan with {minutesLeft} export minutes left.{" "}
-          <Link href="/billing" className="font-medium text-brand hover:underline">Manage billing</Link>
+          <Link href="/billing" className="font-medium text-accent hover:underline">Manage billing</Link>
         </p>
       </section>
 

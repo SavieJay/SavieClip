@@ -12,7 +12,7 @@ export function AppHeader({ minutesLeft }: { minutesLeft?: number }) {
   const minutes = minutesLeft !== undefined && (
     <Link
       href="/billing"
-      className="group relative flex items-center gap-2 overflow-hidden rounded-2xl bg-ink px-4 py-3 text-white shadow-lift transition duration-300 hover:-translate-y-0.5 hover:shadow-[0_12px_30px_rgb(242_84_45/0.3)]"
+      className="group relative flex items-center gap-2 overflow-hidden rounded-2xl bg-night px-4 py-3 text-white shadow-lift transition duration-300 hover:-translate-y-0.5 hover:shadow-[0_12px_30px_rgb(242_84_45/0.3)]"
     >
       <span aria-hidden className="pointer-events-none absolute inset-0">
         <span className="aurora-a absolute -right-6 -top-8 size-20 rounded-full bg-flame/45 blur-2xl" />
@@ -26,7 +26,7 @@ export function AppHeader({ minutesLeft }: { minutesLeft?: number }) {
   );
   return (
     <>
-      <aside id="app-sidebar" className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r border-line bg-white px-4 py-5 lg:flex">
+      <aside id="app-sidebar" className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r border-line bg-surface px-4 py-5 lg:flex">
         <div className="flex items-center justify-between px-2">
           <Logo href="/dashboard" />
           <NotificationBell />
@@ -43,7 +43,7 @@ export function AppHeader({ minutesLeft }: { minutesLeft?: number }) {
           <div className="flex items-center gap-2">
             {minutesLeft !== undefined && (
               <Link href="/billing" className="chip min-h-11 bg-paper px-3.5 text-ink ring-1 ring-line transition duration-200 active:scale-95" aria-label={`${minutesLeft} export minutes left`}>
-                <Sparkles className="twinkle size-3.5 text-brand" aria-hidden />
+                <Sparkles className="twinkle size-3.5 text-accent" aria-hidden />
                 {minutesLeft} min
               </Link>
             )}

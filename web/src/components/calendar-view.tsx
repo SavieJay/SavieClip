@@ -78,7 +78,7 @@ export function CalendarView({ posts, focus }: { posts: CalendarPost[]; focus: s
               <span aria-hidden className={`absolute left-0 top-1 grid size-4 place-items-center rounded-full ring-4 ring-paper ${i === 0 ? "bg-flame" : "bg-line"}`}>
                 {i === 0 && <span className="live-ping absolute inline-flex size-full rounded-full bg-flame opacity-60" />}
               </span>
-              <h3 className={`eyebrow ${i === 0 ? "text-brand" : ""}`}>{day}</h3>
+              <h3 className={`eyebrow ${i === 0 ? "text-accent" : ""}`}>{day}</h3>
               <div className="stagger mt-2 space-y-3">{list.map((p) => <PostCard key={p.id} post={p} focus={p.id === focus} />)}</div>
             </div>
           ))}

@@ -39,7 +39,7 @@ export function ScripturePanel({
     <section className="mt-4 rounded-2xl bg-paper p-3.5" data-testid="scripture">
       <div className="flex items-center justify-between gap-3">
         <h4 className="flex items-center gap-2 text-sm font-semibold">
-          <BookOpen className="size-4 text-violet" aria-hidden /> Scripture on screen
+          <BookOpen className="size-4 text-ai" aria-hidden /> Scripture on screen
         </h4>
         <label className="flex min-h-10 items-center gap-2 text-sm">
           <input type="checkbox" checked={on} disabled={disabled} onChange={(e) => save({ on: e.target.checked })} />
@@ -66,7 +66,7 @@ export function ScripturePanel({
               const isHidden = hidden.has(card.ref);
               const custom = s.text?.[card.ref];
               return (
-                <li key={card.ref} className={`rounded-xl bg-white p-3 text-sm ring-1 ring-line ${isHidden ? "opacity-60" : ""}`}>
+                <li key={card.ref} className={`rounded-xl bg-surface p-3 text-sm ring-1 ring-line ${isHidden ? "opacity-60" : ""}`}>
                   <p className="flex items-center justify-between gap-2">
                     <span className="font-semibold">
                       {card.ref} <span className="font-normal text-ink-soft">· at {fmt(card.at)}</span>

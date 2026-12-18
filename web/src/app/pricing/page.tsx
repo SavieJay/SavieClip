@@ -70,7 +70,7 @@ export default async function Pricing() {
             const I = Icon as typeof Lock;
             return (
               <div key={title as string} className="card p-5">
-                <span className="grid size-10 place-items-center rounded-xl bg-brand-soft text-brand" aria-hidden><I className="size-5" /></span>
+                <span className="grid size-10 place-items-center rounded-xl bg-brand-soft text-accent" aria-hidden><I className="size-5" /></span>
                 <p className="mt-3 font-display text-base font-bold text-ink">{title as string}</p>
                 <p className="mt-1">{body as string}</p>
               </div>

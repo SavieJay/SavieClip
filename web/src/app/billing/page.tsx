@@ -53,7 +53,7 @@ export default async function Billing({ searchParams }: PageProps<"/billing">) {
       <main className="mx-auto w-full max-w-3xl flex-1 px-5 py-10">
         <PageHeader title="Billing" intro="Your plan, your minutes, and every payment. Cancel or change in one click." />
         {cancelledCheckout && (
-          <p className="mt-4 rounded-2xl bg-white px-4 py-3 text-sm text-ink-soft ring-1 ring-line">Checkout cancelled. Nothing was charged.</p>
+          <p className="mt-4 rounded-2xl bg-surface px-4 py-3 text-sm text-ink-soft ring-1 ring-line">Checkout cancelled. Nothing was charged.</p>
         )}
         {env.BILLING_FAKE && (
           <p className="mt-4 rounded-2xl bg-warn/10 px-4 py-3 text-sm text-warn ring-1 ring-warn/20">
@@ -72,7 +72,7 @@ export default async function Billing({ searchParams }: PageProps<"/billing">) {
               {active.plan === "free" ? "Upgrade" : "Change plan or top up"} <ArrowUpRight className="size-4" aria-hidden />
             </Link>
           </div>
-          <div className="card relative flex flex-col overflow-hidden bg-ink p-6 text-white shadow-lift transition duration-300 hover:-translate-y-0.5 hover:shadow-[0_14px_34px_rgb(242_84_45/0.25)]">
+          <div className="card relative flex flex-col overflow-hidden bg-night p-6 text-white shadow-lift transition duration-300 hover:-translate-y-0.5 hover:shadow-[0_14px_34px_rgb(242_84_45/0.25)]">
             <div aria-hidden className="pointer-events-none absolute inset-0">
               <div className="aurora-a absolute -right-10 -top-14 size-44 rounded-full bg-flame/40 blur-3xl" />
               <div className="aurora-b absolute -bottom-16 right-16 size-32 rounded-full bg-glow/25 blur-3xl" />

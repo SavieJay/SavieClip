@@ -41,7 +41,7 @@ export function ApprovalPanel({
 
   const status = {
     none: { tone: "bg-paper text-ink-soft", Icon: ShieldCheck, text: "Needs approval before posting" },
-    pending: { tone: "bg-violet-soft text-violet", Icon: Clock, text: `Waiting for ${who}` },
+    pending: { tone: "bg-violet-soft text-ai", Icon: Clock, text: `Waiting for ${who}` },
     approved: { tone: "bg-ok/10 text-ok", Icon: CheckCircle2, text: `Approved${approval.by ? ` by ${approval.by}` : ""}` },
     changes_requested: {
       tone: "bg-warn/10 text-warn",
@@ -61,7 +61,7 @@ export function ApprovalPanel({
         <div className="mt-2.5">
           {url ? (
             <div className="space-y-2">
-              <p className="break-all rounded-xl bg-white px-3 py-2 text-xs text-ink ring-1 ring-line" data-testid="approval-link">{url}</p>
+              <p className="break-all rounded-xl bg-surface px-3 py-2 text-xs text-ink ring-1 ring-line" data-testid="approval-link">{url}</p>
               <div className="flex flex-wrap gap-2">
                 <button type="button" className="btn-secondary btn-sm" onClick={copy}>
                   <Copy className="size-4" aria-hidden /> {copied ? "Copied" : "Copy link"}

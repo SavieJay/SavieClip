@@ -84,8 +84,8 @@ export function ScheduleDialog({
   }
 
   return (
-    <div className="fixed inset-0 z-[60] flex items-end justify-center bg-ink/50 p-0 backdrop-blur-[2px] sm:items-center sm:p-5" role="dialog" aria-modal="true" aria-labelledby="schedule-title">
-      <div className="rise max-h-[92dvh] w-full max-w-lg overflow-y-auto rounded-t-3xl bg-white p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] shadow-lift sm:rounded-3xl sm:p-6">
+    <div className="fixed inset-0 z-[60] flex items-end justify-center bg-night/50 p-0 backdrop-blur-[2px] sm:items-center sm:p-5" role="dialog" aria-modal="true" aria-labelledby="schedule-title">
+      <div className="rise max-h-[92dvh] w-full max-w-lg overflow-y-auto rounded-t-3xl bg-surface p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] shadow-lift sm:rounded-3xl sm:p-6">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
             <h2 id="schedule-title" className="font-display text-2xl font-extrabold">Post this clip</h2>
@@ -107,7 +107,7 @@ export function ScheduleDialog({
               <legend className="label">Where</legend>
               {accounts.length === 0 ? (
                 <p className="mt-1 text-sm text-ink-soft">
-                  No accounts connected yet. <Link href="/accounts" className="font-semibold text-brand hover:underline">Connect one</Link>, or send the
+                  No accounts connected yet. <Link href="/accounts" className="font-semibold text-accent hover:underline">Connect one</Link>, or send the
                   video to your phone below.
                 </p>
               ) : (
@@ -130,7 +130,7 @@ export function ScheduleDialog({
                           </span>
                           {broken && <Link href="/accounts" className="text-sm font-semibold text-bad underline">Reconnect</Link>}
                           {!broken && a.status === "expiring" && <span className="text-sm text-warn">Reconnect soon</span>}
-                          {already && <span className="chip bg-white text-ink-soft">{already.status === "published" ? "Posted" : "Scheduled"}</span>}
+                          {already && <span className="chip bg-surface text-ink-soft">{already.status === "published" ? "Posted" : "Scheduled"}</span>}
                         </label>
                       </li>
                     );
@@ -163,10 +163,10 @@ export function ScheduleDialog({
             <fieldset>
               <legend className="label">When</legend>
               <div className="mt-1 flex flex-wrap items-center gap-2 text-sm">
-                <label className={`flex min-h-11 cursor-pointer items-center gap-2 rounded-full px-4 font-medium ring-1 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-brand ${when === "now" ? "bg-ink text-white ring-ink" : "ring-line hover:bg-paper"}`}>
+                <label className={`flex min-h-11 cursor-pointer items-center gap-2 rounded-full px-4 font-medium ring-1 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-brand ${when === "now" ? "bg-ink text-paper ring-ink" : "ring-line hover:bg-paper"}`}>
                   <input type="radio" name="when" className="sr-only" checked={when === "now"} onChange={() => setWhen("now")} /> Now
                 </label>
-                <label className={`flex min-h-11 cursor-pointer items-center gap-2 rounded-full px-4 font-medium ring-1 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-brand ${when === "later" ? "bg-ink text-white ring-ink" : "ring-line hover:bg-paper"}`}>
+                <label className={`flex min-h-11 cursor-pointer items-center gap-2 rounded-full px-4 font-medium ring-1 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-brand ${when === "later" ? "bg-ink text-paper ring-ink" : "ring-line hover:bg-paper"}`}>
                   <input type="radio" name="when" className="sr-only" checked={when === "later"} onChange={() => setWhen("later")} />
                   <CalendarClock className="size-4" aria-hidden /> Later
                 </label>
@@ -185,7 +185,7 @@ export function ScheduleDialog({
             )}
 
             <div className="flex flex-col-reverse gap-3 border-t border-line pt-4 sm:flex-row sm:items-center sm:justify-between">
-              <button type="button" className="inline-flex min-h-11 items-center justify-center gap-1.5 text-sm font-semibold text-brand hover:underline" onClick={() => setPhone(true)}>
+              <button type="button" className="inline-flex min-h-11 items-center justify-center gap-1.5 text-sm font-semibold text-accent hover:underline" onClick={() => setPhone(true)}>
                 <Smartphone className="size-4" aria-hidden />
                 Send to my phone instead
               </button>

@@ -43,7 +43,7 @@ export default function Home() {
         <FinalCta />
       </main>
 
-      <footer className="border-t border-line bg-white">
+      <footer className="border-t border-line bg-surface">
         <div className="mx-auto flex max-w-6xl flex-col gap-6 px-5 py-10 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <Logo />
@@ -70,8 +70,8 @@ function Hero() {
       </div>
       <div className="relative mx-auto grid max-w-6xl items-center gap-14 px-5 pb-16 pt-12 md:grid-cols-[1.15fr_1fr] md:pt-20">
         <div>
-          <p className="chip blur-rise bg-white text-ink-soft ring-1 ring-line">
-            <Church className="size-3.5 text-brand" aria-hidden /> For churches, podcasters and creators
+          <p className="chip blur-rise bg-surface text-ink-soft ring-1 ring-line">
+            <Church className="size-3.5 text-accent" aria-hidden /> For churches, podcasters and creators
           </p>
           <h1 className="mt-6 text-balance font-display text-5xl font-extrabold leading-[1.02] tracking-tight md:text-7xl">
             {words.map((w, i) => (
@@ -79,7 +79,7 @@ function Hero() {
                 {w}&nbsp;
               </span>
             ))}
-            <span className="blur-rise relative inline-block whitespace-nowrap text-brand [animation-delay:300ms]">
+            <span className="blur-rise relative inline-block whitespace-nowrap text-accent [animation-delay:300ms]">
               A week of clips
               <Underline />
             </span>{" "}
@@ -129,7 +129,7 @@ function Marquee() {
     </ul>
   );
   return (
-    <div className="overflow-hidden border-y border-line bg-white/50 py-4 backdrop-blur-sm">
+    <div className="overflow-hidden border-y border-line bg-surface/50 py-4 backdrop-blur-sm">
       <div className="marquee-track flex w-[200%]">
         {row(false)}
         {row(true)}
@@ -144,13 +144,13 @@ function PhoneMock() {
     <div className="blur-rise relative mx-auto mt-6 w-full max-w-[280px] [animation-delay:200ms] sm:max-w-[340px] md:mt-0">
       <div className="float">
         <div aria-hidden className="absolute -inset-6 -z-10 rotate-3 rounded-[48px] bg-flame" />
-        <div aria-hidden className="absolute -inset-6 -z-10 -rotate-2 rounded-[48px] bg-ink/90" />
+        <div aria-hidden className="absolute -inset-6 -z-10 -rotate-2 rounded-[48px] bg-night/90" />
         <div className="rounded-[36px] bg-stage p-3 shadow-lift">
           <div className="relative aspect-[9/16] overflow-hidden rounded-[28px] bg-gradient-to-b from-[#3a3348] via-[#2b2335] to-[#4a2a22]">
             <div className="absolute left-1/2 top-[22%] size-28 -translate-x-1/2 rounded-full bg-gradient-to-b from-[#c99a7a] to-[#8a5a44] opacity-90" />
             <div className="absolute left-1/2 top-[40%] h-40 w-48 -translate-x-1/2 rounded-t-[80px] bg-gradient-to-b from-[#2d2d3a] to-[#1c1c24]" />
             <span className="chip absolute left-3 top-3 bg-black/50 text-white backdrop-blur-sm">0:42</span>
-            <span className="chip absolute right-3 top-3 bg-white/90 text-ink">GRACE CHAPEL</span>
+            <span className="chip absolute right-3 top-3 bg-white/90 text-night">GRACE CHAPEL</span>
             <p className="karaoke absolute inset-x-4 bottom-16 text-center font-display text-[26px] font-extrabold uppercase leading-tight text-white [text-shadow:0_2px_0_#000,0_0_10px_#000]">
               {caption.map((w, i) => (
                 <span key={w} className={w === "same" ? "text-glow" : undefined} style={{ animationDelay: `${i * 0.45}s` }}>
@@ -162,7 +162,7 @@ function PhoneMock() {
         </div>
       </div>
       <div className="glass float-slow absolute -left-12 top-16 hidden w-56 rounded-2xl p-3 sm:block">
-        <p className="chip bg-violet-soft text-violet">
+        <p className="chip bg-violet-soft text-ai">
           <Sparkles className="size-3" aria-hidden /> Why this clip
         </p>
         <p className="mt-2 text-sm leading-snug">
@@ -187,7 +187,7 @@ function Tile({ className = "", children }: { className?: string; children: Reac
 }
 
 function TileText({ icon: Icon, title, body, tone = "brand" }: { icon: typeof Sparkles; title: string; body: string; tone?: "brand" | "violet" | "ok" }) {
-  const tones = { brand: "bg-brand-soft text-brand", violet: "bg-violet-soft text-violet", ok: "bg-ok/10 text-ok" };
+  const tones = { brand: "bg-brand-soft text-accent", violet: "bg-violet-soft text-ai", ok: "bg-ok/10 text-ok" };
   return (
     <>
       <span className={`grid size-10 place-items-center rounded-xl ${tones[tone]}`}>
@@ -218,7 +218,7 @@ function Bento() {
           <div className="mt-6 flex-1 rounded-2xl bg-paper p-4 ring-1 ring-line">
             <div className="flex items-center justify-between">
               <p className="font-semibold">Why do so many give up right before?</p>
-              <span className="chip bg-white text-ink-soft ring-1 ring-line">0:45</span>
+              <span className="chip bg-surface text-ink-soft ring-1 ring-line">0:45</span>
             </div>
             <dl className="mt-3 space-y-2 text-sm">
               <div><dt className="inline font-semibold">Hook: </dt><dd className="inline text-ink-soft">opens with a question everyone has asked.</dd></div>
@@ -235,7 +235,7 @@ function Bento() {
           <TileText icon={Scissors} title="Never cut mid-sentence" body="Clips start and end on whole sentences. Need more? Add the sentence before or after in one tap." />
           <div className="mt-5 flex flex-wrap gap-2 text-sm" aria-hidden>
             <span className="rounded-full bg-paper px-3 py-1.5 text-ink-soft line-through decoration-ink-soft/40">…and that is why</span>
-            <span className="rounded-full bg-ink px-3 py-1.5 text-white">Tired is not the same as finished.</span>
+            <span className="rounded-full bg-night px-3 py-1.5 text-white">Tired is not the same as finished.</span>
             <span className="rounded-full border border-dashed border-ink-soft/40 px-3 py-1.5 text-ink-soft">+ sentence after</span>
           </div>
         </Tile>
@@ -282,7 +282,7 @@ function Audiences() {
     },
   ];
   return (
-    <section aria-labelledby="who" className="bg-ink text-white">
+    <section aria-labelledby="who" className="bg-night text-white">
       <div className="mx-auto max-w-6xl px-5 py-20">
         <h2 id="who" className="max-w-xl font-display text-4xl font-extrabold tracking-tight">Made for the people who post every week</h2>
         <div className="mt-10 grid gap-4 md:grid-cols-2">
@@ -324,8 +324,8 @@ function Steps() {
         {steps.map((s, i) => (
           <li key={s.title} className="card p-6">
             <div className="flex items-center gap-3">
-              <span className="grid size-10 place-items-center rounded-full bg-ink font-display text-lg font-bold text-white">{i + 1}</span>
-              <s.icon className="size-5 text-brand" strokeWidth={1.75} aria-hidden />
+              <span className="grid size-10 place-items-center rounded-full bg-night font-display text-lg font-bold text-white">{i + 1}</span>
+              <s.icon className="size-5 text-accent" strokeWidth={1.75} aria-hidden />
             </div>
             <h3 className="mt-5 font-display text-xl font-bold">{s.title}</h3>
             <p className="mt-2 text-[15px] leading-relaxed text-ink-soft">{s.body}</p>
@@ -345,7 +345,7 @@ function FinalCta() {
         <div className="relative max-w-xl">
           <h2 className="font-display text-4xl font-extrabold tracking-tight md:text-5xl">Turn Sunday into a week of posts</h2>
           <p className="mt-4 text-lg text-white/90">Start with 15 free export minutes. No card, no trial that runs out.</p>
-          <Link href="/signup" className="btn mt-8 bg-white px-7 text-base text-brand hover:bg-paper">
+          <Link href="/signup" className="btn mt-8 bg-white px-7 text-base text-brand hover:bg-brand-soft">
             Make your first clips free <ArrowRight className="size-4" aria-hidden />
           </Link>
         </div>

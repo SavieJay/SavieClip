@@ -116,11 +116,11 @@ export function BrandForm({
               {customColours && (
                 <div className="mt-2 flex flex-wrap gap-4 text-sm">
                   <label className="flex items-center gap-2">
-                    <input type="color" className="size-10 cursor-pointer rounded-xl border border-line bg-white p-1 transition-transform duration-200 hover:scale-110" value={v.textColor ?? defaults.text} onChange={(e) => set("textColor", e.target.value)} />
+                    <input type="color" className="size-10 cursor-pointer rounded-xl border border-line bg-surface p-1 transition-transform duration-200 hover:scale-110" value={v.textColor ?? defaults.text} onChange={(e) => set("textColor", e.target.value)} />
                     Text
                   </label>
                   <label className="flex items-center gap-2">
-                    <input type="color" className="size-10 cursor-pointer rounded-xl border border-line bg-white p-1 transition-transform duration-200 hover:scale-110" value={v.highlightColor ?? defaults.highlight}
+                    <input type="color" className="size-10 cursor-pointer rounded-xl border border-line bg-surface p-1 transition-transform duration-200 hover:scale-110" value={v.highlightColor ?? defaults.highlight}
                       onChange={(e) => set("highlightColor", e.target.value)} />
                     Spoken word
                   </label>

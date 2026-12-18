@@ -63,7 +63,7 @@ export function PhoneShare({ videoUrl, downloadUrl, fileName, caption }: { video
         </div>
         <p className="mt-2 whitespace-pre-line text-base leading-relaxed">{caption}</p>
       </div>
-      <a className="flex min-h-11 items-center justify-center text-sm font-semibold text-brand hover:underline" href={`https://wa.me/?text=${encodeURIComponent(caption)}`}>
+      <a className="flex min-h-11 items-center justify-center text-sm font-semibold text-accent hover:underline" href={`https://wa.me/?text=${encodeURIComponent(caption)}`}>
         Send the caption on WhatsApp
       </a>
     </div>

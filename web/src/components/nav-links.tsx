@@ -38,11 +38,11 @@ export function SideNav() {
         href={l.href}
         aria-current={active ? "page" : undefined}
         className={`group relative flex min-h-11 items-center gap-3 overflow-hidden rounded-xl px-3 text-sm font-medium transition duration-200 ${
-          active ? "bg-ink text-white shadow-[0_8px_20px_rgb(12_10_9/0.18)]" : "text-ink-soft hover:bg-paper hover:text-ink"
+          active ? "bg-ink text-paper shadow-[0_8px_20px_rgb(12_10_9/0.18)]" : "text-ink-soft hover:bg-paper hover:text-ink"
         }`}
       >
         {active && <span aria-hidden className="absolute inset-y-2 left-0 w-1 rounded-r-full bg-gradient-to-b from-flame to-glow" />}
-        <l.icon className={`size-[18px] transition-transform duration-300 group-hover:scale-110 ${active ? "text-glow" : "group-hover:-rotate-6"}`} strokeWidth={1.75} aria-hidden />
+        <l.icon className={`size-[18px] transition-transform duration-300 group-hover:scale-110 ${active ? "text-glow dark:text-brand" : "group-hover:-rotate-6"}`} strokeWidth={1.75} aria-hidden />
         {l.label}
       </Link>
     );
@@ -85,7 +85,7 @@ export function BottomNav() {
   return (
     <>
       {open && (
-        <div className="fade-in fixed inset-0 z-40 bg-ink/30 lg:hidden" onClick={() => setOpen(false)} aria-hidden />
+        <div className="fade-in fixed inset-0 z-40 bg-night/30 lg:hidden" onClick={() => setOpen(false)} aria-hidden />
       )}
       {open && (
         <div
@@ -130,7 +130,7 @@ export function BottomNav() {
                 <Link
                   href={l.href}
                   aria-current={active ? "page" : undefined}
-                  className={`flex h-16 flex-col items-center justify-center gap-1 text-[12px] font-medium transition-transform duration-150 active:scale-90 ${active ? "text-brand" : "text-ink-soft"}`}
+                  className={`flex h-16 flex-col items-center justify-center gap-1 text-[12px] font-medium transition-transform duration-150 active:scale-90 ${active ? "text-accent" : "text-ink-soft"}`}
                 >
                   <span className={`grid h-8 w-14 place-items-center rounded-full transition-colors duration-300 ${active ? "tab-pop bg-brand-soft" : ""}`}>
                     <l.icon className="size-[22px]" strokeWidth={active ? 2.25 : 1.75} aria-hidden />
@@ -146,7 +146,7 @@ export function BottomNav() {
               aria-expanded={open}
               aria-haspopup="menu"
               onClick={() => setOpen((o) => !o)}
-              className={`flex h-16 w-full flex-col items-center justify-center gap-1 text-[12px] font-medium transition-transform duration-150 active:scale-90 ${open || moreActive ? "text-brand" : "text-ink-soft"}`}
+              className={`flex h-16 w-full flex-col items-center justify-center gap-1 text-[12px] font-medium transition-transform duration-150 active:scale-90 ${open || moreActive ? "text-accent" : "text-ink-soft"}`}
             >
               <span className={`grid h-8 w-14 place-items-center rounded-full transition-colors duration-300 ${open || moreActive ? "bg-brand-soft" : ""}`}>
                 <Ellipsis className={`size-[22px] transition-transform duration-300 ${open ? "rotate-90" : ""}`} strokeWidth={1.75} aria-hidden />

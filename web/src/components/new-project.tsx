@@ -41,7 +41,7 @@ export function NewProject({
             aria-controls={`panel-${id}`}
             onClick={() => setMode(id)}
             className={`flex min-h-10 items-center gap-2 rounded-lg px-3.5 text-sm font-semibold transition-colors duration-150 ${
-              mode === id ? "bg-white text-ink shadow-card" : "text-ink-soft hover:text-ink"
+              mode === id ? "bg-surface text-ink shadow-card" : "text-ink-soft hover:text-ink"
             }`}
           >
             <Icon className="size-4" aria-hidden /> {label}
@@ -151,7 +151,7 @@ function UploadsClosed() {
     <section className="card p-6" aria-labelledby="new-project-title">
       <h2 id="new-project-title" className="font-display text-xl font-bold">New project</h2>
       <div className="mt-4 flex gap-3 rounded-2xl bg-paper p-4 text-sm text-ink-soft">
-        <Clock className="mt-0.5 size-5 shrink-0 text-brand" aria-hidden />
+        <Clock className="mt-0.5 size-5 shrink-0 text-accent" aria-hidden />
         <p>
           <strong className="text-ink">Uploads open soon.</strong> We&apos;re finishing setting up video storage. Your account is
           ready, and you&apos;ll be able to upload here as soon as it&apos;s done.
@@ -233,7 +233,7 @@ function UploadForm({ defaultLanguage }: { defaultLanguage: string }) {
           data-testid="file-input"
           onChange={(e) => choose(e.target.files?.[0])}
         />
-        <span className={`grid size-12 place-items-center rounded-2xl bg-white text-brand shadow-card transition-transform duration-300 group-hover:-translate-y-1 ${dragging ? "-translate-y-1 scale-110" : ""}`}>
+        <span className={`grid size-12 place-items-center rounded-2xl bg-surface text-accent shadow-card transition-transform duration-300 group-hover:-translate-y-1 ${dragging ? "-translate-y-1 scale-110" : ""}`}>
           {file ? <FileVideo className="size-6" strokeWidth={1.75} aria-hidden /> : <UploadCloud className="size-6" strokeWidth={1.75} aria-hidden />}
         </span>
         {file ? (
@@ -243,7 +243,7 @@ function UploadForm({ defaultLanguage }: { defaultLanguage: string }) {
           </span>
         ) : (
           <span className="text-sm text-ink-soft">
-            <span className="font-semibold text-brand">Choose a video</span> or drag it here
+            <span className="font-semibold text-accent">Choose a video</span> or drag it here
             <span className="mt-1 block">MP4, MOV, MKV or WebM · up to 4 hours</span>
           </span>
         )}

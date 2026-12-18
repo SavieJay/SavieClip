@@ -18,7 +18,7 @@ export function AuthLayout({ children }: { children: React.ReactNode }) {
         <div className="relative flex flex-1 items-center justify-center py-10">{children}</div>
       </div>
 
-      <aside className="relative hidden overflow-hidden bg-ink p-12 text-white lg:flex lg:flex-col">
+      <aside className="relative hidden overflow-hidden bg-night p-12 text-white lg:flex lg:flex-col">
         <div aria-hidden className="aurora-a pointer-events-none absolute -right-24 -top-24 size-[32rem] rounded-full bg-flame/25 blur-[80px]" />
         <div aria-hidden className="aurora-b pointer-events-none absolute right-40 top-1/4 size-80 rounded-full bg-glow/15 blur-[60px]" />
 
@@ -41,7 +41,7 @@ export function AuthLayout({ children }: { children: React.ReactNode }) {
               <CalendarCheck className="size-4 text-glow" /> Posted · Sun 6:00 PM
             </span>
             <span className="glass-dark float absolute -right-16 top-[62%] flex items-center gap-2 rounded-full px-4 py-2 text-sm font-medium">
-              <Sparkles className="size-4 text-violet-soft" /> Why this clip
+              <Sparkles className="size-4 text-ai-soft" /> Why this clip
             </span>
           </div>
         </div>

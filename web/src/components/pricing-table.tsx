@@ -25,14 +25,14 @@ export function PricingTable({
 
   return (
     <>
-      <div className="mt-8 inline-flex rounded-full bg-white p-1 ring-1 ring-line" role="radiogroup" aria-label="Currency">
+      <div className="mt-8 inline-flex rounded-full bg-surface p-1 ring-1 ring-line" role="radiogroup" aria-label="Currency">
         {(["NGN", "USD"] as const).map((c) => (
           <button
             key={c}
             role="radio"
             aria-checked={currency === c}
             onClick={() => setCurrency(c)}
-            className={`min-h-10 rounded-full px-5 text-sm font-semibold transition-colors duration-200 ${currency === c ? "bg-ink text-white" : "text-ink-soft hover:text-ink"}`}
+            className={`min-h-10 rounded-full px-5 text-sm font-semibold transition-colors duration-200 ${currency === c ? "bg-ink text-paper" : "text-ink-soft hover:text-ink"}`}
           >
             {c === "NGN" ? "₦ Naira" : "$ Dollars"}
           </button>

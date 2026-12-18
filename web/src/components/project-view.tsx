@@ -189,7 +189,7 @@ export function ProjectView({ initial }: { initial: View }) {
       )}
 
       {toast && (
-        <div role="status" data-testid="toast" className="rise fixed bottom-[calc(5.5rem+env(safe-area-inset-bottom))] left-1/2 z-50 w-max max-w-[calc(100vw-2rem)] -translate-x-1/2 rounded-2xl bg-ink px-5 py-3 text-center text-sm text-white shadow-lift lg:bottom-6 lg:ml-32">
+        <div role="status" data-testid="toast" className="rise fixed bottom-[calc(5.5rem+env(safe-area-inset-bottom))] left-1/2 z-50 w-max max-w-[calc(100vw-2rem)] -translate-x-1/2 rounded-2xl bg-night px-5 py-3 text-center text-sm text-white shadow-lift lg:bottom-6 lg:ml-32">
           {toast}
         </div>
       )}
@@ -206,7 +206,7 @@ function Processing({ detail, status, imported }: { detail: string | null; statu
   // An import waiting in the queue hasn't started copying yet: show the first step as current.
   const current = Math.max(0, steps.findIndex(([s]) => s === (imported && status === "queued" ? "importing" : status)));
   return (
-    <div className="relative mt-8 overflow-hidden rounded-3xl bg-ink p-6 text-white shadow-lift sm:p-8">
+    <div className="relative mt-8 overflow-hidden rounded-3xl bg-night p-6 text-white shadow-lift sm:p-8">
       <div aria-hidden className="pointer-events-none absolute inset-0">
         <div className="aurora-a absolute -right-16 -top-20 size-72 rounded-full bg-flame/30 blur-[80px]" />
         <div className="aurora-b absolute -bottom-24 left-1/3 size-60 rounded-full bg-glow/15 blur-[80px]" />
@@ -222,7 +222,7 @@ function Processing({ detail, status, imported }: { detail: string | null; statu
             <span className="block h-1.5 overflow-hidden rounded-full bg-white/15">
               <span className={`block h-full rounded-full bg-gradient-to-r from-flame to-glow ${i < current ? "w-full" : i === current ? "fill-bar" : "w-0"}`} />
             </span>
-            <span className={`mt-2 flex items-center gap-1.5 ${i <= current ? "text-white" : "text-white/45"}`}>
+            <span className={`mt-2 flex items-center gap-1.5 ${i <= current ? "text-white" : "text-white/55"}`}>
               {i < current && <CheckCircle2 className="size-4 text-glow" aria-hidden />}
               {label}
             </span>
@@ -242,7 +242,7 @@ function TopicSearch({ detail, onSearch }: { projectId: string; detail: string |
   const searching = isSearching(detail);
   return (
     <div className="ai-glow relative mt-8 overflow-hidden rounded-3xl bg-violet-soft p-4 ring-1 ring-violet/15 transition-shadow duration-300 focus-within:shadow-[0_0_0_6px_rgb(109_40_217/0.08)] sm:p-5">
-      <label htmlFor="topic" className="relative mb-2 flex items-center gap-2 text-sm font-semibold text-violet">
+      <label htmlFor="topic" className="relative mb-2 flex items-center gap-2 text-sm font-semibold text-ai">
         <Sparkles className="twinkle size-4" aria-hidden /> Find a clip about anything said in this video
       </label>
       <form
@@ -265,7 +265,7 @@ function TopicSearch({ detail, onSearch }: { projectId: string; detail: string |
           {searching ? "Searching…" : focus.trim() ? "Find clips" : "Find more clips"}
         </button>
       </form>
-      {detail && !searching && detail.match(/^(Found|No)/) && <p role="status" className="mt-2 text-sm text-violet">{detail}</p>}
+      {detail && !searching && detail.match(/^(Found|No)/) && <p role="status" className="mt-2 text-sm text-ai">{detail}</p>}
     </div>
   );
 }
@@ -324,7 +324,7 @@ function ClipCard({
         )}
         <span className="chip absolute left-3 top-3 bg-black/50 text-white backdrop-blur-sm">{fmt(length)}</span>
         {clip.focus && (
-          <span className="chip absolute right-3 top-3 max-w-[60%] truncate bg-glow text-ink">
+          <span className="chip absolute right-3 top-3 max-w-[60%] truncate bg-glow text-night">
             {clip.focus}
           </span>
         )}
@@ -338,7 +338,7 @@ function ClipCard({
         </p>
 
         <dl className="mt-4 space-y-2 rounded-2xl bg-violet-soft/60 p-3.5 text-sm ring-1 ring-violet/10">
-          <p className="chip -ml-1 mb-1 bg-white text-violet">
+          <p className="chip -ml-1 mb-1 bg-surface text-ai">
             <Sparkles className="twinkle size-3" aria-hidden /> Why this clip
           </p>
           <div>
@@ -491,7 +491,7 @@ function ClipCard({
 function TrimButton({ label, title, disabled, onClick }: { label: string; title?: string | null; disabled: boolean; onClick: () => void }) {
   return (
     <button
-      className="min-h-10 rounded-xl border border-line bg-white px-2 py-2 font-medium transition-colors duration-200 hover:border-ink/30 hover:bg-paper disabled:opacity-40"
+      className="min-h-10 rounded-xl border border-line bg-surface px-2 py-2 font-medium transition-colors duration-200 hover:border-ink/30 hover:bg-paper disabled:opacity-40"
       title={title ?? undefined}
       disabled={disabled}
       onClick={onClick}
@@ -524,7 +524,7 @@ function Choice({
             onClick={() => onChange(o.id)}
             aria-pressed={value === o.id}
             className={`min-h-10 rounded-full px-4 text-sm font-medium ring-1 transition-colors duration-200 ${
-              value === o.id ? "bg-ink text-white ring-ink" : "bg-white text-ink ring-line hover:ring-ink/30"
+              value === o.id ? "bg-ink text-paper ring-ink" : "bg-surface text-ink ring-line hover:ring-ink/30"
             }`}
           >
             {o.label}
@@ -546,7 +546,7 @@ function FramingPicker({ clip, disabled, onChoose }: { clip: ClipView; disabled:
       : null;
   const chip = (active: boolean) =>
     `min-h-10 rounded-full px-3.5 text-sm font-medium ring-1 transition-colors duration-200 disabled:opacity-40 ${
-      active ? "bg-ink text-white ring-ink" : "bg-white text-ink ring-line hover:ring-ink/30"
+      active ? "bg-ink text-paper ring-ink" : "bg-surface text-ink ring-line hover:ring-ink/30"
     }`;
   return (
     <fieldset className="mt-4" data-testid="framing">

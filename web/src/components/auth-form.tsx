@@ -84,9 +84,9 @@ export function AuthForm({ mode, next = "/dashboard" }: { mode: "login" | "signu
       </button>
       <p className="text-center text-sm text-ink-soft">
         {mode === "signup" ? (
-          <>Already have an account? <Link href={withNext("/login", next)} className="font-semibold text-brand hover:underline">Log in</Link></>
+          <>Already have an account? <Link href={withNext("/login", next)} className="font-semibold text-accent hover:underline">Log in</Link></>
         ) : (
-          <>New here? <Link href={withNext("/signup", next)} className="font-semibold text-brand hover:underline">Create an account</Link></>
+          <>New here? <Link href={withNext("/signup", next)} className="font-semibold text-accent hover:underline">Create an account</Link></>
         )}
       </p>
     </form>

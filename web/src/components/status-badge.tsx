@@ -5,7 +5,7 @@ const LABELS: Record<string, [string, string, typeof Clock]> = {
   queued: ["Waiting", "bg-paper text-ink-soft ring-line", Clock],
   importing: ["Copying video", "bg-paper text-ink-soft ring-line", Loader2],
   transcribing: ["Transcribing", "bg-warn/10 text-warn ring-warn/20", Loader2],
-  picking: ["Finding clips", "bg-violet-soft text-violet ring-violet/20", Loader2],
+  picking: ["Finding clips", "bg-violet-soft text-ai ring-violet/20", Loader2],
   ready: ["Ready", "bg-ok/10 text-ok ring-ok/20", CheckCircle2],
   failed: ["Failed", "bg-bad/10 text-bad ring-bad/20", AlertCircle],
 };

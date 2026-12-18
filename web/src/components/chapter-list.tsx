@@ -54,7 +54,7 @@ export function ChapterList({
     <section className="card mt-6 p-4 sm:p-5" aria-labelledby="chapters-title" data-testid="chapters">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 id="chapters-title" className="flex items-center gap-2 font-display text-lg font-bold">
-          <ListTree className="size-5 text-violet" aria-hidden /> Chapters
+          <ListTree className="size-5 text-ai" aria-hidden /> Chapters
         </h2>
         {selected !== null && (
           <button type="button" className="btn-ghost btn-sm" onClick={() => onSelect(null)}>
@@ -74,14 +74,14 @@ export function ChapterList({
                 aria-pressed={active}
                 title={ch.summary || undefined}
                 className={`flex min-h-16 w-52 flex-col items-start rounded-2xl px-3.5 py-2.5 text-left ring-1 transition-colors duration-200 ${
-                  active ? "bg-ink text-white ring-ink" : "bg-paper ring-line hover:ring-ink/30"
+                  active ? "bg-ink text-paper ring-ink" : "bg-paper ring-line hover:ring-ink/30"
                 }`}
               >
-                <span className={`text-xs font-medium ${active ? "text-white/70" : "text-ink-soft"}`}>
+                <span className={`text-xs font-medium ${active ? "text-paper/75" : "text-ink-soft"}`}>
                   {fmt(ch.startSec)} · {CHAPTER_KINDS[ch.kind] ?? ch.kind}
                 </span>
                 <span className="mt-0.5 line-clamp-2 text-sm font-semibold leading-snug">{ch.title}</span>
-                <span className={`mt-1 text-xs ${active ? "text-white/70" : "text-ink-soft"}`}>
+                <span className={`mt-1 text-xs ${active ? "text-paper/75" : "text-ink-soft"}`}>
                   {n ? `${n} clip${n === 1 ? "" : "s"}` : SKIPPED.has(ch.kind) ? "Skipped when picking" : "No clips yet"}
                 </span>
               </button>

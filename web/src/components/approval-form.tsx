@@ -48,7 +48,7 @@ export function ApprovalForm({ token, reviewerName, decided }: { token: string; 
   }
 
   return (
-    <form className="mt-6 space-y-4 rounded-3xl bg-white p-5 shadow-card ring-1 ring-line" onSubmit={(e) => e.preventDefault()}>
+    <form className="mt-6 space-y-4 rounded-3xl bg-surface p-5 shadow-card ring-1 ring-line" onSubmit={(e) => e.preventDefault()}>
       <div>
         <label className="label" htmlFor="name">Your name</label>
         <input id="name" className="field" value={name} onChange={(e) => setName(e.target.value)} maxLength={80} autoComplete="name" />

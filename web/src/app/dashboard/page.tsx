@@ -107,7 +107,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
                         <Play className="relative size-5 fill-current transition-transform duration-300 group-hover:scale-110" strokeWidth={1.75} aria-hidden />
                       </span>
                       <div className="min-w-0 flex-1">
-                        <p className="truncate font-semibold transition-colors duration-200 group-hover:text-brand">{p.title}</p>
+                        <p className="truncate font-semibold transition-colors duration-200 group-hover:text-accent">{p.title}</p>
                         <p className="mt-0.5 text-sm text-ink-soft">
                           {p.createdAt.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}
                           {p.durationSec ? ` · ${duration(p.durationSec)}` : ""}
@@ -144,7 +144,7 @@ function Stat({
 }) {
   const styles = {
     light: "tile",
-    dark: "rounded-3xl bg-ink text-white shadow-lift transition duration-300 hover:-translate-y-0.5 hover:shadow-[0_14px_34px_rgb(242_84_45/0.25)]",
+    dark: "rounded-3xl bg-night text-white shadow-lift transition duration-300 hover:-translate-y-0.5 hover:shadow-[0_14px_34px_rgb(242_84_45/0.25)]",
     warn: "rounded-3xl bg-warn/10 text-warn ring-1 ring-warn/25 transition duration-300 hover:-translate-y-0.5 hover:bg-warn/15",
   };
   return (
@@ -155,7 +155,7 @@ function Stat({
           <span className="aurora-b absolute -bottom-12 right-10 size-20 rounded-full bg-glow/30 blur-2xl" />
         </span>
       )}
-      <Icon className={`relative size-5 transition-transform duration-300 group-hover:-rotate-6 group-hover:scale-110 ${tone === "dark" ? "text-glow" : tone === "warn" ? "" : "text-brand"}`} strokeWidth={1.75} aria-hidden />
+      <Icon className={`relative size-5 transition-transform duration-300 group-hover:-rotate-6 group-hover:scale-110 ${tone === "dark" ? "text-glow" : tone === "warn" ? "" : "text-accent"}`} strokeWidth={1.75} aria-hidden />
       <span className="relative">
         <span className="block font-display text-3xl font-bold leading-none">{typeof value === "number" ? <CountUp value={value} /> : value}</span>
         <span className={`mt-1 block text-sm ${tone === "dark" ? "text-white/75" : tone === "warn" ? "" : "text-ink-soft"}`}>{label}</span>
