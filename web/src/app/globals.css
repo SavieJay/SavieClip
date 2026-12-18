@@ -244,3 +244,26 @@ dialog[open], [role="dialog"] { animation: rise 0.35s cubic-bezier(0.22, 1, 0.36
 
 /* Bento tiles glow softly in the brand tint when hovered. */
 .tile:hover { border-color: var(--color-brand-soft); box-shadow: var(--shadow-lift), 0 0 0 1px var(--color-brand-soft); }
+
+/* ---------- Log in / sign up ---------- */
+@keyframes pop-in {
+  0% { opacity: 0; transform: scale(0.3); }
+  70% { opacity: 1; transform: scale(1.2); }
+  100% { opacity: 1; transform: scale(1); }
+}
+@utility glass-dark {
+  @apply border border-white/15 bg-white/10 text-white shadow-lift backdrop-blur-md;
+}
+.pop-in { animation: pop-in 0.45s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+/* Form rows slide in one after another. */
+.stagger > * { animation: blur-rise 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+.stagger > :nth-child(2) { animation-delay: 80ms; }
+.stagger > :nth-child(3) { animation-delay: 160ms; }
+.stagger > :nth-child(4) { animation-delay: 240ms; }
+.stagger > :nth-child(5) { animation-delay: 320ms; }
+.stagger > :nth-child(n + 6) { animation-delay: 400ms; }
+/* The label of the field you're typing in turns brand-coloured. */
+div:has(> .label + * :focus-visible, > .label + :focus-visible) > .label,
+div:has(> .label + :focus) > .label,
+div:has(> .label + * > :focus) > .label { color: var(--color-brand); transition: color 0.2s; }
+.label { transition: color 0.2s; }

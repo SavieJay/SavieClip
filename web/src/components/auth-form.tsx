@@ -34,7 +34,7 @@ export function AuthForm({ mode, next = "/dashboard" }: { mode: "login" | "signu
   }
 
   return (
-    <form onSubmit={onSubmit} className="w-full max-w-sm space-y-5">
+    <form onSubmit={onSubmit} className="stagger w-full max-w-sm space-y-5">
       <div>
         <h1 className="font-display text-3xl font-extrabold tracking-tight">
           {mode === "signup" ? "Create your account" : "Welcome back"}
