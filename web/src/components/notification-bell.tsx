@@ -15,13 +15,14 @@ export async function NotificationBell() {
   return (
     <Link
       href="/notifications"
-      className="relative grid size-11 place-items-center rounded-full text-ink-soft ring-1 ring-line transition-colors duration-200 hover:bg-paper hover:text-ink"
+      className="group relative grid size-11 place-items-center rounded-full text-ink-soft ring-1 ring-line transition-colors duration-200 hover:bg-paper hover:text-ink"
       aria-label={n ? `${n} unread notifications` : "Notifications"}
     >
-      <Bell className="size-[18px]" strokeWidth={1.75} aria-hidden />
+      <Bell className={`bell size-[18px] ${n > 0 ? "bell-ring" : ""}`} strokeWidth={1.75} aria-hidden />
       {n > 0 && (
         <span className="absolute -right-1 -top-1 grid h-5 min-w-5 place-items-center rounded-full bg-brand px-1 text-[11px] font-bold text-white">
-          {n > 9 ? "9+" : n}
+          <span aria-hidden className="live-ping absolute inset-0 rounded-full bg-brand opacity-60" />
+          <span className="relative">{n > 9 ? "9+" : n}</span>
         </span>
       )}
     </Link>

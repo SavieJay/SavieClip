@@ -12,10 +12,14 @@ export function AppHeader({ minutesLeft }: { minutesLeft?: number }) {
   const minutes = minutesLeft !== undefined && (
     <Link
       href="/billing"
-      className="flex items-center gap-2 rounded-2xl bg-ink px-4 py-3 text-white transition-colors duration-200 hover:bg-ink/85"
+      className="group relative flex items-center gap-2 overflow-hidden rounded-2xl bg-ink px-4 py-3 text-white shadow-lift transition duration-300 hover:-translate-y-0.5 hover:shadow-[0_12px_30px_rgb(242_84_45/0.3)]"
     >
-      <Sparkles className="size-4 text-glow" strokeWidth={2} aria-hidden />
-      <span className="text-sm">
+      <span aria-hidden className="pointer-events-none absolute inset-0">
+        <span className="aurora-a absolute -right-6 -top-8 size-20 rounded-full bg-flame/45 blur-2xl" />
+        <span className="aurora-b absolute -bottom-10 left-6 size-16 rounded-full bg-glow/25 blur-2xl" />
+      </span>
+      <Sparkles className="twinkle relative size-4 text-glow" strokeWidth={2} aria-hidden />
+      <span className="relative text-sm">
         <strong className="font-display text-base font-bold">{minutesLeft}</strong> export min left
       </span>
     </Link>
@@ -33,13 +37,13 @@ export function AppHeader({ minutesLeft }: { minutesLeft?: number }) {
         {minutes}
       </aside>
 
-      <header className="sticky top-0 z-30 border-b border-line bg-white/95 backdrop-blur lg:hidden">
+      <header className="sticky top-0 z-30 border-b border-line/70 bg-white/75 backdrop-blur-md lg:hidden">
         <div className="flex h-14 items-center justify-between px-4">
           <Logo href="/dashboard" />
           <div className="flex items-center gap-2">
             {minutesLeft !== undefined && (
-              <Link href="/billing" className="chip min-h-11 bg-paper px-3.5 text-ink ring-1 ring-line" aria-label={`${minutesLeft} export minutes left`}>
-                <Sparkles className="size-3.5 text-brand" aria-hidden />
+              <Link href="/billing" className="chip min-h-11 bg-paper px-3.5 text-ink ring-1 ring-line transition duration-200 active:scale-95" aria-label={`${minutesLeft} export minutes left`}>
+                <Sparkles className="twinkle size-3.5 text-brand" aria-hidden />
                 {minutesLeft} min
               </Link>
             )}

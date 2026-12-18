@@ -346,3 +346,16 @@ div:has(> .label + * > :focus) > .label { color: var(--color-brand); transition:
   .popular { animation: glow-pulse 3s ease-in-out infinite; }
   .sheen-bg::after { animation: shimmer 3s linear infinite; }
 }
+
+/* ---------- App frame: sidebar, top bar, bottom tabs ---------- */
+@keyframes sheet-up { from { opacity: 0; transform: translateY(16px) scale(0.98); } to { opacity: 1; transform: none; } }
+@keyframes tab-pop { 0% { transform: scale(0.6); } 70% { transform: scale(1.08); } 100% { transform: scale(1); } }
+@keyframes ring { 0%, 100% { transform: rotate(0); } 15% { transform: rotate(14deg); } 30% { transform: rotate(-12deg); } 45% { transform: rotate(8deg); } 60% { transform: rotate(-4deg); } }
+.bell { transform-origin: 50% 2px; }
+.fade-in { animation: fade-in 0.2s ease-out both; }
+.sheet-up { animation: sheet-up 0.28s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+@media (prefers-reduced-motion: no-preference) {
+  .tab-pop { animation: tab-pop 0.35s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+  .bell-ring { animation: ring 1s ease-in-out 0.8s 2; }
+  .group:hover .bell { animation: ring 0.8s ease-in-out; }
+}
