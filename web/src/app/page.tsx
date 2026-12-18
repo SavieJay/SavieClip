@@ -19,7 +19,7 @@ import { Logo } from "@/components/logo";
 export default function Home() {
   return (
     <div className="flex flex-1 flex-col">
-      <header className="sticky top-0 z-30 border-b border-line/60 bg-white/70 backdrop-blur-md">
+      <header className="material sticky top-0 z-30 border-b border-line/60">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-5">
           <Logo />
           <nav aria-label="Main" className="flex items-center gap-1 sm:gap-2">
@@ -120,7 +120,7 @@ function Underline() {
 function Marquee() {
   const words = ["Churches", "Podcasters", "Pastors", "Creators", "Ministries", "Coaches"];
   const row = (hidden: boolean) => (
-    <ul aria-hidden={hidden || undefined} className="flex w-1/2 items-center justify-around font-display text-lg font-semibold uppercase tracking-widest text-ink-soft/70">
+    <ul aria-hidden={hidden || undefined} className="flex w-1/2 items-center justify-around font-display text-lg font-semibold uppercase tracking-widest text-ink-soft">
       {words.map((w) => (
         <li key={w} className="flex items-center gap-6 [animation:none]">
           {w} <span aria-hidden className="size-1.5 rounded-full bg-flame" />

@@ -16,8 +16,8 @@
   --color-violet: #6d28d9;
   --color-violet-soft: #f1ebfd;
   --color-stage: #18181b;
-  --color-ok: #15803d;
-  --color-warn: #b45309;
+  --color-ok: #157a3a;
+  --color-warn: #9a4a07;
   --color-bad: #b91c1c;
   --font-sans: var(--font-body), ui-sans-serif, system-ui, sans-serif;
   --font-display: var(--font-heading), var(--font-body), ui-sans-serif, system-ui, sans-serif;
@@ -85,7 +85,7 @@ body {
 }
 
 @utility field {
-  @apply min-h-11 w-full rounded-[14px] border border-line bg-white px-3.5 py-2.5 text-base outline-none transition-colors duration-200 placeholder:text-ink-soft/70 focus:border-brand focus:ring-4 focus:ring-brand/15 sm:text-sm;
+  @apply min-h-11 w-full rounded-[14px] border border-line bg-white px-3.5 py-2.5 text-base outline-none transition-colors duration-200 placeholder:text-ink-soft/85 focus:border-brand focus:ring-4 focus:ring-brand/15 sm:text-sm;
 }
 
 @utility label {
@@ -206,7 +206,7 @@ dialog[open], [role="dialog"] { animation: rise 0.35s cubic-bezier(0.22, 1, 0.36
 @keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
 @keyframes marquee { from { transform: translateX(0); } to { transform: translateX(-50%); } }
 @keyframes karaoke {
-  0%, 100% { color: rgb(255 255 255 / 0.45); text-shadow: 0 2px 0 #000; }
+  0%, 100% { color: rgb(255 255 255 / 0.6); text-shadow: 0 2px 0 #000; }
   12%, 40% { color: var(--color-glow); text-shadow: 0 2px 0 #000, 0 0 14px rgb(255 212 0 / 0.55); }
 }
 @keyframes draw { from { stroke-dashoffset: 320; } to { stroke-dashoffset: 0; } }
@@ -214,8 +214,9 @@ dialog[open], [role="dialog"] { animation: rise 0.35s cubic-bezier(0.22, 1, 0.36
 @utility blur-rise {
   animation: blur-rise 800ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
 }
+/* Floating cards inside content (hero mockups). Solid, not glass: glass is kept for bars and menus. */
 @utility glass {
-  @apply border border-white/60 bg-white/85 shadow-lift backdrop-blur-md;
+  @apply border border-line bg-white shadow-lift;
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -252,7 +253,7 @@ dialog[open], [role="dialog"] { animation: rise 0.35s cubic-bezier(0.22, 1, 0.36
   100% { opacity: 1; transform: scale(1); }
 }
 @utility glass-dark {
-  @apply border border-white/15 bg-white/10 text-white shadow-lift backdrop-blur-md;
+  @apply border border-white/10 bg-[#26262b] text-white shadow-lift;
 }
 .pop-in { animation: pop-in 0.45s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
 /* Form rows slide in one after another. */
@@ -356,6 +357,30 @@ div:has(> .label + * > :focus) > .label { color: var(--color-brand); transition:
 .sheet-up { animation: sheet-up 0.28s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
 @media (prefers-reduced-motion: no-preference) {
   .tab-pop { animation: tab-pop 0.35s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
-  .bell-ring { animation: ring 1s ease-in-out 0.8s 2; }
   .group:hover .bell { animation: ring 0.8s ease-in-out; }
+}
+
+/* ---------- Accessibility modes (Apple HIG: accessibility.md › Vision, liquid-glass.md › Review checklist) ---------- */
+/* The one translucent material, used only on floating bars and menus (the functional layer). */
+.material {
+  background-color: rgb(255 255 255 / 0.75);
+  -webkit-backdrop-filter: blur(24px) saturate(1.4);
+  backdrop-filter: blur(24px) saturate(1.4);
+}
+/* Reduce Transparency: solid surfaces instead of blur. */
+@media (prefers-reduced-transparency: reduce) {
+  .material { background-color: #fff; -webkit-backdrop-filter: none; backdrop-filter: none; }
+  [class*="backdrop-blur"] { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+}
+/* Increase Contrast: darker secondary text, firmer borders, no faded text. */
+@media (prefers-contrast: more) {
+  :root {
+    --color-ink-soft: #3a3632;
+    --color-line: #a8a29e;
+  }
+  .material { background-color: #fff; -webkit-backdrop-filter: none; backdrop-filter: none; }
+}
+/* Inside the app, pages are visited often: keep their entrance short (motion.md › Providing feedback). */
+body:has(#app-sidebar) main > *, body:has(#app-sidebar) main > div > *, body:has(#app-sidebar) .stagger > * {
+  animation-duration: 0.35s;
 }

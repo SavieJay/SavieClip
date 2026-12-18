@@ -92,7 +92,7 @@ export function BottomNav() {
           ref={sheet}
           role="menu"
           aria-label="More"
-          className="sheet-up fixed inset-x-3 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-50 rounded-3xl border border-white/60 bg-white/90 p-2 shadow-lift backdrop-blur-md lg:hidden"
+          className="sheet-up fixed inset-x-3 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-50 material rounded-3xl border border-line/70 p-2 shadow-lift lg:hidden"
         >
           {MORE.map((m) => (
             <Link
@@ -120,7 +120,7 @@ export function BottomNav() {
       <nav
         id="app-bottom-nav"
         aria-label="Main"
-        className="fixed inset-x-0 bottom-0 z-40 border-t border-line/70 bg-white/80 pb-[env(safe-area-inset-bottom)] backdrop-blur-md lg:hidden"
+        className="fixed inset-x-0 bottom-0 z-40 material border-t border-line/70 pb-[env(safe-area-inset-bottom)] lg:hidden"
       >
         <ul className="mx-auto grid max-w-lg grid-cols-5">
           {MAIN.map((l) => {

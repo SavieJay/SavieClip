@@ -37,7 +37,7 @@ export function AppHeader({ minutesLeft }: { minutesLeft?: number }) {
         {minutes}
       </aside>
 
-      <header className="sticky top-0 z-30 border-b border-line/70 bg-white/75 backdrop-blur-md lg:hidden">
+      <header className="material sticky top-0 z-30 border-b border-line/70 lg:hidden">
         <div className="flex h-14 items-center justify-between px-4">
           <Logo href="/dashboard" />
           <div className="flex items-center gap-2">

@@ -374,9 +374,9 @@ function ClipCard({
         </div>
         {showText && (
           <div className="mt-2 max-h-48 overflow-y-auto rounded-2xl bg-paper p-3.5 text-sm leading-relaxed">
-            {clip.before && <p className="text-ink-soft/60">…{clip.before}</p>}
+            {clip.before && <p className="italic text-ink-soft">…{clip.before}</p>}
             <p className="my-1">{clip.text}</p>
-            {clip.after && <p className="text-ink-soft/60">{clip.after}…</p>}
+            {clip.after && <p className="italic text-ink-soft">{clip.after}…</p>}
           </div>
         )}
         {editing && (
