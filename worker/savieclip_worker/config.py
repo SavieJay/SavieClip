@@ -8,7 +8,11 @@ from pathlib import Path
 
 
 def _env(name: str, default: str = "") -> str:
-    return os.environ.get(name, default).strip()
+    # Hosts' "paste a .env file" boxes sometimes keep the quotes around a value.
+    value = os.environ.get(name, default).strip()
+    if len(value) >= 2 and value[0] == value[-1] and value[0] in "\"'":
+        value = value[1:-1].strip()
+    return value
 
 
 @dataclass(frozen=True)

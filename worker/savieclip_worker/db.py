@@ -17,7 +17,14 @@ STALE_AFTER = "15 minutes"
 
 
 def connect() -> psycopg.Connection:
-    return psycopg.connect(settings.database_url, autocommit=True, row_factory=dict_row)
+    url = settings.database_url
+    if not url.startswith(("postgres://", "postgresql://")) or any(c.isspace() for c in url):
+        # Don't echo the value: it holds the database password.
+        raise SystemExit(
+            "DATABASE_URL isn't a single-line postgresql://... address. Re-enter it on your host "
+            "with no quotes, spaces or line breaks (it is the Neon direct connection string)."
+        )
+    return psycopg.connect(url, autocommit=True, row_factory=dict_row)
 
 
 @contextmanager
