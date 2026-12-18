@@ -55,11 +55,11 @@ export default async function Accounts({ searchParams }: PageProps<"/accounts">)
         />
 
         {connected > 0 && (
-          <p role="status" className="mt-4 rounded-2xl bg-ok/10 px-4 py-3 text-sm text-ok ring-1 ring-ok/20">
+          <p role="status" className="rise mt-4 rounded-2xl bg-ok/10 px-4 py-3 text-sm text-ok ring-1 ring-ok/20">
             Connected {connected} account{connected === 1 ? "" : "s"}.
           </p>
         )}
-        {error && <p role="alert" className="mt-4 rounded-2xl bg-bad/10 px-4 py-3 text-sm text-bad ring-1 ring-bad/20">{error}</p>}
+        {error && <p role="alert" className="rise mt-4 rounded-2xl bg-bad/10 px-4 py-3 text-sm text-bad ring-1 ring-bad/20">{error}</p>}
         {attention.length > 0 && (
           <p className="mt-4 flex items-center gap-2 rounded-2xl bg-warn/10 px-4 py-3 text-sm text-warn ring-1 ring-warn/20">
             <AlertTriangle className="size-4 shrink-0" aria-hidden />
@@ -67,7 +67,7 @@ export default async function Accounts({ searchParams }: PageProps<"/accounts">)
           </p>
         )}
 
-        <section className="mt-8 space-y-3">
+        <section className="stagger mt-8 space-y-3">
           {accounts.length === 0 && (
             <EmptyState icon={<Link2 className="size-6" />} title="Nothing connected yet">
               Connect an account below and you can post clips straight from SavieClip.
@@ -77,16 +77,21 @@ export default async function Accounts({ searchParams }: PageProps<"/accounts">)
             const provider = PROVIDER_OF[a.platform];
             const n = pending.get(a.id) ?? 0;
             return (
-              <article key={a.id} className={`card flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:p-5 ${a.status === "ok" ? "" : "ring-1 ring-warn/30"}`}>
+              <article key={a.id} className={`card group flex flex-col gap-4 p-4 transition duration-300 hover:-translate-y-0.5 hover:shadow-lift sm:flex-row sm:items-center sm:p-5 ${a.status === "ok" ? "" : "ring-1 ring-warn/30"}`}>
                 <div className="flex min-w-0 flex-1 items-start gap-3.5">
-                  {a.avatarUrl ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img src={a.avatarUrl} alt="" className="size-11 shrink-0 rounded-full object-cover" />
-                  ) : (
-                    <div className="grid size-11 shrink-0 place-items-center rounded-full bg-ink font-display text-base font-bold text-white">
-                      {PLATFORMS[a.platform].label[0]}
-                    </div>
-                  )}
+                  <span className="relative shrink-0">
+                    {a.avatarUrl ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={a.avatarUrl} alt="" className="size-11 rounded-full object-cover transition-transform duration-300 group-hover:scale-105" />
+                    ) : (
+                      <div className="grid size-11 place-items-center rounded-full bg-gradient-to-br from-ink to-[#4a2a22] font-display text-base font-bold text-white transition-transform duration-300 group-hover:scale-105">
+                        {PLATFORMS[a.platform].label[0]}
+                      </div>
+                    )}
+                    <span aria-hidden className={`absolute -bottom-0.5 -right-0.5 flex size-3.5 rounded-full ring-2 ring-white ${a.status === "ok" ? "bg-ok" : a.status === "expiring" ? "bg-warn" : "bg-bad"}`}>
+                      {a.status !== "ok" && <span className="live-ping absolute inline-flex size-full rounded-full bg-inherit opacity-70" />}
+                    </span>
+                  </span>
                   <div className="min-w-0">
                     <p className="font-semibold">
                       {a.name} <span className="font-normal text-ink-soft">· {PLATFORMS[a.platform].label}</span>
@@ -117,12 +122,12 @@ export default async function Accounts({ searchParams }: PageProps<"/accounts">)
 
         <section className="mt-10">
           <h2 className="font-display text-2xl font-extrabold">Connect a new account</h2>
-          <div className="mt-3 grid gap-3 sm:grid-cols-2">
+          <div className="stagger mt-3 grid gap-3 sm:grid-cols-2">
             {[...ALL, ...(available.includes("test") ? (["test"] as ConnectProvider[]) : [])].map((p) =>
               available.includes(p) ? (
-                <a key={p} href={`/api/social/${p}/connect`} className="card tile flex min-h-16 items-center justify-between gap-3 p-4">
-                  <span className="flex items-center gap-3 font-semibold"><span className="grid size-9 place-items-center rounded-xl bg-brand-soft text-brand" aria-hidden><Plus className="size-4" /></span>{PROVIDER_LABEL[p]}</span>
-                  <span className="flex items-center gap-0.5 text-sm font-semibold text-brand">Connect <ChevronRight className="size-4" aria-hidden /></span>
+                <a key={p} href={`/api/social/${p}/connect`} className="card tile group flex min-h-16 items-center justify-between gap-3 p-4">
+                  <span className="flex items-center gap-3 font-semibold"><span className="grid size-9 place-items-center rounded-xl bg-brand-soft text-brand transition duration-300 group-hover:rotate-90 group-hover:bg-brand group-hover:text-white" aria-hidden><Plus className="size-4" /></span>{PROVIDER_LABEL[p]}</span>
+                  <span className="flex items-center gap-0.5 text-sm font-semibold text-brand">Connect <ChevronRight className="size-4 transition-transform duration-300 group-hover:translate-x-1" aria-hidden /></span>
                 </a>
               ) : (
                 <div key={p} className="card flex min-h-16 items-center justify-between gap-3 bg-white/60 p-4 text-ink-soft">
