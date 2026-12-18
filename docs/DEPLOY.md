@@ -63,6 +63,14 @@ Browsers upload straight to the bucket, so its CORS rules must allow your site:
 
 Each push that changes `worker/` builds the image for x86 and ARM and publishes it as `ghcr.io/saviejay/savieclip-worker` (`.github/workflows/worker-image.yml`). After the first build, open the package on GitHub (your profile → Packages → savieclip-worker → Package settings) and set it to **Public**, so servers can pull it without a login. The repository is already public.
 
+**On Render (free, no card):**
+
+1. Sign up at render.com, then **New → Web Service → Existing image**: `ghcr.io/saviejay/savieclip-worker:latest`.
+2. Instance type **Free**. Under **Environment**, use **Add from .env** and paste the `worker.env` values (from `deploy/worker-cloud-init.yaml`).
+3. Set the service's address (`https://<name>.onrender.com/`) as `WORKER_WAKE_URL` on Netlify.
+
+Free instances sleep after 15 minutes without requests; `web/netlify/functions/worker-keepalive.mts` pings the worker every 14 minutes so it stays up. The free plan has a small share of a CPU, so a clip can take several minutes to render.
+
 **On your own computer (free, no card):**
 
 1. Install Docker Desktop and leave it set to start when you sign in.
