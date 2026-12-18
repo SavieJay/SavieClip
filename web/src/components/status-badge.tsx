@@ -17,7 +17,7 @@ export function StatusBadge({ status }: { status: string }) {
   return (
     <span className={`chip shrink-0 ring-1 ${cls}`}>
       <Icon className={`size-3.5 ${spinning ? "animate-spin motion-reduce:animate-none" : ""}`} aria-hidden />
-      {label}
+      <span className={spinning ? "sheen" : undefined}>{label}</span>
     </span>
   );
 }

@@ -219,8 +219,8 @@ function UploadForm({ defaultLanguage }: { defaultLanguage: string }) {
           setDragging(false);
           choose(e.dataTransfer.files[0]);
         }}
-        className={`mt-5 flex cursor-pointer flex-col items-center gap-3 rounded-2xl border-2 border-dashed px-6 py-10 text-center transition-colors duration-200 focus-within:border-brand focus-within:ring-4 focus-within:ring-brand/15 ${
-          dragging ? "border-brand bg-brand-soft" : "border-line bg-paper/60 hover:border-ink/30 hover:bg-paper"
+        className={`group mt-5 flex cursor-pointer flex-col items-center gap-3 rounded-2xl border-2 border-dashed px-6 py-10 text-center transition duration-300 focus-within:border-brand focus-within:ring-4 focus-within:ring-brand/15 ${
+          dragging ? "scale-[1.01] border-brand bg-brand-soft shadow-[0_0_0_6px_rgb(201_58_23/0.08)]" : "border-line bg-paper/60 hover:border-ink/30 hover:bg-paper"
         } ${uploading ? "pointer-events-none opacity-60" : ""}`}
       >
         <input
@@ -233,7 +233,7 @@ function UploadForm({ defaultLanguage }: { defaultLanguage: string }) {
           data-testid="file-input"
           onChange={(e) => choose(e.target.files?.[0])}
         />
-        <span className="grid size-12 place-items-center rounded-2xl bg-white text-brand shadow-card">
+        <span className={`grid size-12 place-items-center rounded-2xl bg-white text-brand shadow-card transition-transform duration-300 group-hover:-translate-y-1 ${dragging ? "-translate-y-1 scale-110" : ""}`}>
           {file ? <FileVideo className="size-6" strokeWidth={1.75} aria-hidden /> : <UploadCloud className="size-6" strokeWidth={1.75} aria-hidden />}
         </span>
         {file ? (
