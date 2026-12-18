@@ -19,7 +19,7 @@ import { Logo } from "@/components/logo";
 export default function Home() {
   return (
     <div className="flex flex-1 flex-col">
-      <header className="sticky top-0 z-30 border-b border-line/60 bg-paper/90 backdrop-blur">
+      <header className="sticky top-0 z-30 border-b border-line/60 bg-white/70 backdrop-blur-md">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-5">
           <Logo />
           <nav aria-label="Main" className="flex items-center gap-1 sm:gap-2">
@@ -36,6 +36,7 @@ export default function Home() {
 
       <main>
         <Hero />
+        <Marquee />
         <Bento />
         <Audiences />
         <Steps />
@@ -60,27 +61,41 @@ export default function Home() {
 }
 
 function Hero() {
+  const words = ["One", "long", "video", "in."];
   return (
     <section className="relative overflow-hidden">
-      <div className="mx-auto grid max-w-6xl items-center gap-14 px-5 pb-20 pt-12 md:grid-cols-[1.15fr_1fr] md:pt-20">
-        <div className="rise">
-          <p className="chip bg-white text-ink-soft ring-1 ring-line">
+      <div aria-hidden className="pointer-events-none absolute inset-0 flex items-center justify-center opacity-30">
+        <div className="aurora-a absolute size-96 -translate-x-1/4 rounded-full bg-flame/40 mix-blend-multiply blur-[100px]" />
+        <div className="aurora-b absolute size-[400px] translate-x-1/4 rounded-full bg-glow/40 mix-blend-multiply blur-[100px]" />
+      </div>
+      <div className="relative mx-auto grid max-w-6xl items-center gap-14 px-5 pb-16 pt-12 md:grid-cols-[1.15fr_1fr] md:pt-20">
+        <div>
+          <p className="chip blur-rise bg-white text-ink-soft ring-1 ring-line">
             <Church className="size-3.5 text-brand" aria-hidden /> For churches, podcasters and creators
           </p>
           <h1 className="mt-6 text-balance font-display text-5xl font-extrabold leading-[1.02] tracking-tight md:text-7xl">
-            One long video in. <span className="relative whitespace-nowrap text-brand">A week of clips<Underline /></span> out.
+            {words.map((w, i) => (
+              <span key={w} className="blur-rise inline-block" style={{ animationDelay: `${100 + i * 50}ms` }}>
+                {w}&nbsp;
+              </span>
+            ))}
+            <span className="blur-rise relative inline-block whitespace-nowrap text-brand [animation-delay:300ms]">
+              A week of clips
+              <Underline />
+            </span>{" "}
+            <span className="blur-rise inline-block [animation-delay:350ms]">out.</span>
           </h1>
-          <p className="mt-6 max-w-xl text-lg text-ink-soft">
+          <p className="blur-rise mt-6 max-w-xl text-lg text-ink-soft [animation-delay:450ms]">
             Upload a sermon, podcast or livestream. SavieClip finds the moments worth sharing, cuts them on whole sentences, adds
             word-by-word captions and posts them on schedule. You see why each clip was picked before you spend a thing.
           </p>
-          <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+          <div className="blur-rise mt-8 flex flex-col gap-3 [animation-delay:550ms] sm:flex-row">
             <Link href="/signup" className="btn-primary px-7 text-base">
               Make your first clips free <ArrowRight className="size-4" aria-hidden />
             </Link>
             <Link href="/pricing" className="btn-ghost px-7 text-base">See pricing</Link>
           </div>
-          <ul className="mt-6 flex flex-wrap gap-x-5 gap-y-2 text-sm text-ink-soft">
+          <ul className="blur-rise mt-6 flex flex-wrap gap-x-5 gap-y-2 text-sm text-ink-soft [animation-delay:650ms]">
             {["15 export minutes free", "No card needed", "Pay in naira or dollars"].map((t) => (
               <li key={t} className="flex items-center gap-1.5">
                 <Check className="size-4 text-ok" aria-hidden /> {t}
@@ -96,29 +111,57 @@ function Hero() {
 
 function Underline() {
   return (
-    <svg aria-hidden viewBox="0 0 300 12" preserveAspectRatio="none" className="absolute -bottom-2 left-0 h-3 w-full text-glow">
+    <svg aria-hidden viewBox="0 0 300 12" preserveAspectRatio="none" className="draw absolute -bottom-2 left-0 h-3 w-full text-glow">
       <path d="M2 9c60-6 150-8 296-4" fill="none" stroke="currentColor" strokeWidth="5" strokeLinecap="round" />
     </svg>
   );
 }
 
-function PhoneMock() {
+function Marquee() {
+  const words = ["Churches", "Podcasters", "Pastors", "Creators", "Ministries", "Coaches"];
+  const row = (hidden: boolean) => (
+    <ul aria-hidden={hidden || undefined} className="flex w-1/2 items-center justify-around font-display text-lg font-semibold uppercase tracking-widest text-ink-soft/70">
+      {words.map((w) => (
+        <li key={w} className="flex items-center gap-6 [animation:none]">
+          {w} <span aria-hidden className="size-1.5 rounded-full bg-flame" />
+        </li>
+      ))}
+    </ul>
+  );
   return (
-    <div className="rise relative mx-auto w-full max-w-[280px] [animation-delay:120ms] sm:max-w-[340px]">
-      <div aria-hidden className="absolute -inset-6 -z-10 rotate-3 rounded-[48px] bg-flame" />
-      <div aria-hidden className="absolute -inset-6 -z-10 -rotate-2 rounded-[48px] bg-ink/90" />
-      <div className="rounded-[36px] bg-stage p-3 shadow-lift">
-        <div className="relative aspect-[9/16] overflow-hidden rounded-[28px] bg-gradient-to-b from-[#3a3348] via-[#2b2335] to-[#4a2a22]">
-          <div className="absolute left-1/2 top-[22%] size-28 -translate-x-1/2 rounded-full bg-gradient-to-b from-[#c99a7a] to-[#8a5a44] opacity-90" />
-          <div className="absolute left-1/2 top-[40%] h-40 w-48 -translate-x-1/2 rounded-t-[80px] bg-gradient-to-b from-[#2d2d3a] to-[#1c1c24]" />
-          <span className="chip absolute left-3 top-3 bg-black/50 text-white">0:42</span>
-          <span className="chip absolute right-3 top-3 bg-white/90 text-ink">GRACE CHAPEL</span>
-          <p className="absolute inset-x-4 bottom-16 text-center font-display text-[26px] font-extrabold uppercase leading-tight text-white [text-shadow:0_2px_0_#000,0_0_10px_#000]">
-            tired is not the <span className="text-glow">same</span> as finished
-          </p>
+    <div className="overflow-hidden border-y border-line bg-white/50 py-4 backdrop-blur-sm">
+      <div className="marquee-track flex w-[200%]">
+        {row(false)}
+        {row(true)}
+      </div>
+    </div>
+  );
+}
+
+function PhoneMock() {
+  const caption = ["tired", "is", "not", "the", "same", "as", "finished"];
+  return (
+    <div className="blur-rise relative mx-auto mt-6 w-full max-w-[280px] [animation-delay:200ms] sm:max-w-[340px] md:mt-0">
+      <div className="float">
+        <div aria-hidden className="absolute -inset-6 -z-10 rotate-3 rounded-[48px] bg-flame" />
+        <div aria-hidden className="absolute -inset-6 -z-10 -rotate-2 rounded-[48px] bg-ink/90" />
+        <div className="rounded-[36px] bg-stage p-3 shadow-lift">
+          <div className="relative aspect-[9/16] overflow-hidden rounded-[28px] bg-gradient-to-b from-[#3a3348] via-[#2b2335] to-[#4a2a22]">
+            <div className="absolute left-1/2 top-[22%] size-28 -translate-x-1/2 rounded-full bg-gradient-to-b from-[#c99a7a] to-[#8a5a44] opacity-90" />
+            <div className="absolute left-1/2 top-[40%] h-40 w-48 -translate-x-1/2 rounded-t-[80px] bg-gradient-to-b from-[#2d2d3a] to-[#1c1c24]" />
+            <span className="chip absolute left-3 top-3 bg-black/50 text-white backdrop-blur-sm">0:42</span>
+            <span className="chip absolute right-3 top-3 bg-white/90 text-ink">GRACE CHAPEL</span>
+            <p className="karaoke absolute inset-x-4 bottom-16 text-center font-display text-[26px] font-extrabold uppercase leading-tight text-white [text-shadow:0_2px_0_#000,0_0_10px_#000]">
+              {caption.map((w, i) => (
+                <span key={w} className={w === "same" ? "text-glow" : undefined} style={{ animationDelay: `${i * 0.45}s` }}>
+                  {w}{" "}
+                </span>
+              ))}
+            </p>
+          </div>
         </div>
       </div>
-      <div className="absolute -left-10 top-14 hidden w-56 rounded-2xl border border-line bg-white p-3 shadow-lift sm:block">
+      <div className="glass float-slow absolute -left-12 top-16 hidden w-56 rounded-2xl p-3 sm:block">
         <p className="chip bg-violet-soft text-violet">
           <Sparkles className="size-3" aria-hidden /> Why this clip
         </p>
@@ -126,7 +169,7 @@ function PhoneMock() {
           <strong>Hook:</strong> names a feeling most of the room shares.
         </p>
       </div>
-      <div className="absolute -right-8 -bottom-4 hidden items-center gap-2 rounded-2xl border border-line bg-white px-3 py-2.5 shadow-lift sm:flex">
+      <div className="glass float absolute -right-10 bottom-6 hidden items-center gap-2 rounded-2xl px-3 py-2.5 sm:flex">
         <span className="grid size-8 place-items-center rounded-full bg-ok/10 text-ok">
           <Check className="size-4" aria-hidden />
         </span>

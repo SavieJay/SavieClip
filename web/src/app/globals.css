@@ -192,3 +192,55 @@ video, main img { animation: fade-in 0.5s ease-out both; }
 
 /* Dialogs and popovers ease in. */
 dialog[open], [role="dialog"] { animation: rise 0.35s cubic-bezier(0.22, 1, 0.36, 1) both; }
+
+/* ---------- Landing page: cinematic hero ---------- */
+@keyframes blur-rise {
+  from { opacity: 0; transform: translateY(16px); filter: blur(8px); }
+  to { opacity: 1; transform: none; filter: none; }
+}
+@keyframes aurora {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  33% { transform: translate(30px, -50px) scale(1.1); }
+  66% { transform: translate(-20px, 20px) scale(0.9); }
+}
+@keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
+@keyframes marquee { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+@keyframes karaoke {
+  0%, 100% { color: rgb(255 255 255 / 0.45); text-shadow: 0 2px 0 #000; }
+  12%, 40% { color: var(--color-glow); text-shadow: 0 2px 0 #000, 0 0 14px rgb(255 212 0 / 0.55); }
+}
+@keyframes draw { from { stroke-dashoffset: 320; } to { stroke-dashoffset: 0; } }
+
+@utility blur-rise {
+  animation: blur-rise 800ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+@utility glass {
+  @apply border border-white/60 bg-white/85 shadow-lift backdrop-blur-md;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .aurora-a { animation: aurora 15s ease-in-out infinite; }
+  .aurora-b { animation: aurora 20s ease-in-out infinite reverse; }
+  .float { animation: float 6s ease-in-out infinite; }
+  .float-slow { animation: float 5s ease-in-out -2s infinite; }
+  .marquee-track { animation: marquee 30s linear infinite; }
+  .karaoke > span { animation: karaoke 3.5s ease-in-out infinite; }
+  .draw path { stroke-dasharray: 320; animation: draw 0.9s 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+}
+
+/* Primary button: a light sheen sweeps across on hover. */
+.btn-primary { position: relative; overflow: hidden; }
+.btn-primary::after {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 3rem;
+  background: rgb(255 255 255 / 0.22);
+  transform: translateX(-150%) skewX(-12deg);
+  transition: transform 0.7s ease-out;
+  pointer-events: none;
+}
+.btn-primary:hover::after { transform: translateX(400%) skewX(-12deg); }
+
+/* Bento tiles glow softly in the brand tint when hovered. */
+.tile:hover { border-color: var(--color-brand-soft); box-shadow: var(--shadow-lift), 0 0 0 1px var(--color-brand-soft); }
