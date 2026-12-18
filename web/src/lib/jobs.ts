@@ -1,7 +1,7 @@
 import "server-only";
-import { sql } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { db } from "@/db";
-import { jobs, type JobType } from "@/db/schema";
+import { appSettings, jobs, type JobType } from "@/db/schema";
 import { env } from "@/lib/env";
 
 export type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
@@ -32,9 +32,19 @@ export async function enqueue(type: JobType, payload: Record<string, unknown>, o
  * when the ping lands is picked up once it commits.
  */
 export async function wakeWorker() {
-  if (!env.WORKER_WAKE_URL) return;
+  // A fixed address (a server) wins; a worker on a home computer saves its tunnel address instead.
+  let url = env.WORKER_WAKE_URL;
+  if (!url) {
+    try {
+      const [row] = await db.select({ value: appSettings.value }).from(appSettings).where(eq(appSettings.key, "worker_wake_url"));
+      url = row?.value;
+    } catch {
+      return;
+    }
+  }
+  if (!url) return;
   try {
-    await fetch(env.WORKER_WAKE_URL, {
+    await fetch(url, {
       method: "POST",
       headers: { "X-Worker-Secret": env.WORKER_WAKE_SECRET ?? "" },
       signal: AbortSignal.timeout(2000),

@@ -607,3 +607,13 @@ export const jobs = pgTable(
   },
   (t) => [index("jobs_claim_idx").on(t.status, t.runAfter)],
 );
+
+/**
+ * Small values the worker and web app share. `worker_wake_url` is where a worker on a home
+ * computer can be reached: its free tunnel gets a new address each start, so it writes it here.
+ */
+export const appSettings = pgTable("app_settings", {
+  key: text("key").primaryKey(),
+  value: text("value").notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});

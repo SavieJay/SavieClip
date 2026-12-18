@@ -63,6 +63,15 @@ Browsers upload straight to the bucket, so its CORS rules must allow your site:
 
 Each push that changes `worker/` builds the image for x86 and ARM and publishes it as `ghcr.io/saviejay/savieclip-worker` (`.github/workflows/worker-image.yml`). After the first build, open the package on GitHub (your profile → Packages → savieclip-worker → Package settings) and set it to **Public**, so servers can pull it without a login. The repository is already public.
 
+**On your own computer (free, no card):**
+
+1. Install Docker Desktop and leave it set to start when you sign in.
+2. Put `deploy/home/docker-compose.yml` and a `worker.env` file (the values from the `worker.env` block in `deploy/worker-cloud-init.yaml`) in one folder.
+3. In that folder, run `docker compose up -d`.
+4. Leave `WORKER_WAKE_URL` unset on Netlify. A free Cloudflare tunnel gives the worker a new address on each start; the worker saves it in the `app_settings` table and the web app reads it from there.
+
+Clips are only made while the computer is on and online; jobs queued meanwhile run when it's back.
+
 **On Hugging Face Spaces (needs a PRO subscription):**
 
 1. Create a Hugging Face account, then a new **Space**: SDK **Docker**, hardware **CPU basic**. Hugging Face only hosts Docker Spaces for PRO accounts, even on free hardware.

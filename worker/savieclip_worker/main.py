@@ -21,6 +21,7 @@ from .config import settings
 from .errors import UserFacingError
 from .jobs import HANDLERS, Context, on_final_failure
 from .publishing.jobs import schedule_checks
+from .tunnel import watch as watch_tunnel
 
 log = logging.getLogger("savieclip.worker")
 _stop = threading.Event()
@@ -165,6 +166,8 @@ def main() -> None:
         threads = [threading.Thread(target=_serve_wake, daemon=True)]
     else:
         threads = [threading.Thread(target=_listen, daemon=True)]
+    if settings.tunnel_metrics_url:
+        threads.append(threading.Thread(target=watch_tunnel, args=(settings.tunnel_metrics_url, _stop), daemon=True))
     threads += [threading.Thread(target=_loop, args=(i,), daemon=True) for i in range(settings.concurrency)]
     for t in threads:
         t.start()

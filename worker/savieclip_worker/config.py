@@ -56,6 +56,9 @@ class Settings:
     # due (or at most idle_poll_seconds), and the web app wakes it by POSTing to the port.
     wake_port: int = field(default_factory=lambda: int(_env("WORKER_WAKE_PORT", "0")))
     wake_secret: str = field(default_factory=lambda: _env("WORKER_WAKE_SECRET"))
+    # A worker on a home computer sits behind a free Cloudflare tunnel whose address changes on each
+    # start. With this set (cloudflared's metrics address), the worker saves that address for the web app.
+    tunnel_metrics_url: str = field(default_factory=lambda: _env("WORKER_TUNNEL_METRICS"))
     idle_poll_seconds: int = field(default_factory=lambda: int(_env("WORKER_IDLE_POLL_SECONDS", "3600")))
     max_source_seconds: int = field(default_factory=lambda: int(_env("MAX_SOURCE_SECONDS", str(4 * 3600 + 15 * 60))))
 

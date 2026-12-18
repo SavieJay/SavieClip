@@ -122,5 +122,13 @@ export const migrations: MigrationMeta[] = [
     "bps": true,
     "folderMillis": 1797272150239,
     "hash": "f15e766625450b3332aee6df1d8db44686a2bd7ddeb46e3af160db9601de0a6f"
+  },
+  {
+    "sql": [
+      "CREATE TABLE \"app_settings\" (\n\t\"key\" text PRIMARY KEY NOT NULL,\n\t\"value\" text NOT NULL,\n\t\"updated_at\" timestamp with time zone DEFAULT now() NOT NULL\n);\n"
+    ],
+    "bps": true,
+    "folderMillis": 1797617612258,
+    "hash": "7cc7d05a5a8acd462d410f34fa08d2710dccc912413cb75015184df216587d99"
   }
 ];
