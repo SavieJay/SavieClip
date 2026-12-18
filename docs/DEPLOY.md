@@ -63,9 +63,9 @@ Browsers upload straight to the bucket, so its CORS rules must allow your site:
 
 Each push that changes `worker/` builds the image for x86 and ARM and publishes it as `ghcr.io/saviejay/savieclip-worker` (`.github/workflows/worker-image.yml`). After the first build, open the package on GitHub (your profile → Packages → savieclip-worker → Package settings) and set it to **Public**, so servers can pull it without a login. The repository is already public.
 
-**On Hugging Face Spaces (free, no card):**
+**On Hugging Face Spaces (needs a PRO subscription):**
 
-1. Create a Hugging Face account, then a new **Space**: SDK **Docker**, hardware **CPU basic (free)**.
+1. Create a Hugging Face account, then a new **Space**: SDK **Docker**, hardware **CPU basic**. Hugging Face only hosts Docker Spaces for PRO accounts, even on free hardware.
 2. Add the two files in `deploy/huggingface/` to the Space (`app_port: 8080` in its README points Hugging Face at the worker).
 3. Under the Space's **Settings → Variables and secrets**, add every value from the `worker.env` block in `deploy/worker-cloud-init.yaml` as a secret.
 4. Set `https://<user>-<space>.hf.space/` as `WORKER_WAKE_URL` on Netlify. `web/netlify/functions/worker-keepalive.mts` pings it every 6 hours, because free Spaces sleep after 48 hours without requests.
