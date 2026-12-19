@@ -89,17 +89,17 @@ class OpenAICompatTranscriber:
         return words
 
     def _request(self, path: Path, language: str, vocabulary: list[str]) -> list[Word]:
-        data: list[tuple[str, str]] = [
-            ("model", settings.transcribe_model),
-            ("response_format", "verbose_json"),
-            ("timestamp_granularities[]", "word"),
-            ("timestamp_granularities[]", "segment"),
-        ]
+        # A dict (a list for repeated fields): httpx 0.28+ rejects a list of pairs for multipart forms.
+        data: dict[str, str | list[str]] = {
+            "model": settings.transcribe_model,
+            "response_format": "verbose_json",
+            "timestamp_granularities[]": ["word", "segment"],
+        }
         if language in WHISPER_LANGUAGES:
-            data.append(("language", language))
+            data["language"] = language
         prompt = _prompt(language, vocabulary)
         if prompt:
-            data.append(("prompt", prompt))
+            data["prompt"] = prompt
 
         for attempt in range(5):
             with path.open("rb") as fh:
