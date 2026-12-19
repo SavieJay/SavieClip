@@ -1,5 +1,6 @@
 import {
   ArrowRight,
+  ChevronRight,
   BellRing,
   Captions,
   Check,
@@ -19,24 +20,23 @@ import { Logo } from "@/components/logo";
 export default function Home() {
   return (
     <div className="flex flex-1 flex-col">
-      <header className="material sticky top-0 z-30 border-b border-line/60">
-        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-5">
+      <header className="material sticky top-0 z-30 border-b border-line/50">
+        <div className="mx-auto flex h-13 max-w-5xl items-center justify-between px-5">
           <Logo />
-          <nav aria-label="Main" className="flex items-center gap-1 sm:gap-2">
-            <Link href="/pricing" className="hidden min-h-11 items-center rounded-full px-4 text-sm font-medium text-ink-soft hover:text-ink sm:flex">
+          <nav aria-label="Main" className="flex items-center gap-1 text-[13px] sm:gap-3">
+            <Link href="/pricing" className="hidden min-h-11 items-center px-3 text-ink/80 transition-colors hover:text-ink sm:flex">
               Pricing
             </Link>
-            <Link href="/login" className="flex min-h-11 items-center rounded-full px-4 text-sm font-medium text-ink-soft hover:text-ink">
+            <Link href="/login" className="flex min-h-11 items-center px-3 text-ink/80 transition-colors hover:text-ink">
               Log in
             </Link>
-            <Link href="/signup" className="btn-primary">Start free</Link>
+            <Link href="/signup" className="btn-primary min-h-9 px-4 py-1.5 text-[13px]">Start free</Link>
           </nav>
         </div>
       </header>
 
       <main>
         <Hero />
-        <Marquee />
         <Bento />
         <Audiences />
         <Steps />
@@ -61,80 +61,42 @@ export default function Home() {
 }
 
 function Hero() {
-  const words = ["One", "long", "video", "in."];
   return (
     <section className="relative overflow-hidden">
-      <div aria-hidden className="pointer-events-none absolute inset-0 flex items-center justify-center opacity-30">
-        <div className="aurora-a absolute size-96 -translate-x-1/4 rounded-full bg-flame/40 mix-blend-multiply blur-[100px]" />
-        <div className="aurora-b absolute size-[400px] translate-x-1/4 rounded-full bg-glow/40 mix-blend-multiply blur-[100px]" />
-      </div>
-      <div className="relative mx-auto grid max-w-6xl items-center gap-14 px-5 pb-16 pt-12 md:grid-cols-[1.15fr_1fr] md:pt-20">
-        <div>
-          <p className="chip blur-rise bg-surface text-ink-soft ring-1 ring-line">
-            <Church className="size-3.5 text-accent" aria-hidden /> For churches, podcasters and creators
-          </p>
-          <h1 className="mt-6 text-balance font-display text-5xl font-extrabold leading-[1.02] tracking-tight md:text-7xl">
-            {words.map((w, i) => (
-              <span key={w} className="blur-rise inline-block" style={{ animationDelay: `${100 + i * 50}ms` }}>
-                {w}&nbsp;
-              </span>
-            ))}
-            <span className="blur-rise relative inline-block whitespace-nowrap text-accent [animation-delay:300ms]">
-              A week of clips
-              <Underline />
-            </span>{" "}
-            <span className="blur-rise inline-block [animation-delay:350ms]">out.</span>
-          </h1>
-          <p className="blur-rise mt-6 max-w-xl text-lg text-ink-soft [animation-delay:450ms]">
-            Upload a sermon, podcast or livestream. SavieClip finds the moments worth sharing, cuts them on whole sentences, adds
-            word-by-word captions and posts them on schedule. You see why each clip was picked before you spend a thing.
-          </p>
-          <div className="blur-rise mt-8 flex flex-col gap-3 [animation-delay:550ms] sm:flex-row">
-            <Link href="/signup" className="btn-primary px-7 text-base">
-              Make your first clips free <ArrowRight className="size-4" aria-hidden />
-            </Link>
-            <Link href="/pricing" className="btn-ghost px-7 text-base">See pricing</Link>
-          </div>
-          <ul className="blur-rise mt-6 flex flex-wrap gap-x-5 gap-y-2 text-sm text-ink-soft [animation-delay:650ms]">
-            {["15 export minutes free", "No card needed", "Pay in naira or dollars"].map((t) => (
-              <li key={t} className="flex items-center gap-1.5">
-                <Check className="size-4 text-ok" aria-hidden /> {t}
-              </li>
-            ))}
-          </ul>
+      <div aria-hidden className="hero-glow pointer-events-none absolute inset-0" />
+      <div className="relative mx-auto max-w-5xl px-5 pb-10 pt-16 text-center md:pt-24">
+        <p className="hero-in flex items-center justify-center gap-1.5 text-[17px] font-semibold text-accent">
+          <Church className="size-4" aria-hidden /> For churches, podcasters and creators
+        </p>
+        <h1 className="hero-in mx-auto mt-4 max-w-4xl text-balance font-display text-[clamp(2.75rem,7.5vw,5.75rem)] [animation-delay:80ms]">
+          One long video in.
+          <br />
+          <span className="text-accent">A week of clips out.</span>
+        </h1>
+        <p className="hero-in mx-auto mt-6 max-w-2xl text-pretty text-[clamp(1.0625rem,1.6vw,1.3125rem)] leading-relaxed text-ink-soft [animation-delay:160ms]">
+          Upload a sermon, podcast or livestream. SavieClip finds the moments worth sharing, cuts them on whole sentences, adds
+          word-by-word captions and posts them on schedule.
+        </p>
+        <div className="hero-in mt-9 flex flex-col items-center justify-center gap-3 [animation-delay:240ms] sm:flex-row sm:gap-6">
+          <Link href="/signup" className="btn-primary px-7 text-[17px]">
+            Make your first clips free
+          </Link>
+          <Link href="/pricing" className="link-more text-[17px]">
+            See pricing <ChevronRight className="size-4" aria-hidden />
+          </Link>
         </div>
+        <ul className="hero-in mt-6 flex flex-wrap justify-center gap-x-6 gap-y-2 text-[13px] text-ink-soft [animation-delay:320ms]">
+          {["15 export minutes free", "No card needed", "Pay in naira or dollars"].map((t) => (
+            <li key={t} className="flex items-center gap-1.5">
+              <Check className="size-3.5 text-ok" aria-hidden /> {t}
+            </li>
+          ))}
+        </ul>
+      </div>
+      <div className="scroll-zoom relative mx-auto max-w-md px-5 pb-20">
         <PhoneMock />
       </div>
     </section>
-  );
-}
-
-function Underline() {
-  return (
-    <svg aria-hidden viewBox="0 0 300 12" preserveAspectRatio="none" className="draw absolute -bottom-2 left-0 h-3 w-full text-glow">
-      <path d="M2 9c60-6 150-8 296-4" fill="none" stroke="currentColor" strokeWidth="5" strokeLinecap="round" />
-    </svg>
-  );
-}
-
-function Marquee() {
-  const words = ["Churches", "Podcasters", "Pastors", "Creators", "Ministries", "Coaches"];
-  const row = (hidden: boolean) => (
-    <ul aria-hidden={hidden || undefined} className="flex w-1/2 items-center justify-around font-display text-lg font-semibold uppercase tracking-widest text-ink-soft">
-      {words.map((w) => (
-        <li key={w} className="flex items-center gap-6 [animation:none]">
-          {w} <span aria-hidden className="size-1.5 rounded-full bg-flame" />
-        </li>
-      ))}
-    </ul>
-  );
-  return (
-    <div className="overflow-hidden border-y border-line bg-surface/50 py-4 backdrop-blur-sm">
-      <div className="marquee-track flex w-[200%]">
-        {row(false)}
-        {row(true)}
-      </div>
-    </div>
   );
 }
 
@@ -193,7 +155,7 @@ function TileText({ icon: Icon, title, body, tone = "brand" }: { icon: typeof Sp
       <span className={`grid size-10 place-items-center rounded-xl ${tones[tone]}`}>
         <Icon className="size-5" strokeWidth={1.75} aria-hidden />
       </span>
-      <h3 className="mt-4 font-display text-xl font-bold tracking-tight">{title}</h3>
+      <h3 className="mt-4 font-display text-xl ">{title}</h3>
       <p className="mt-2 text-[15px] leading-relaxed text-ink-soft">{body}</p>
     </>
   );
@@ -201,9 +163,9 @@ function TileText({ icon: Icon, title, body, tone = "brand" }: { icon: typeof Sp
 
 function Bento() {
   return (
-    <section aria-labelledby="fixes" className="mx-auto max-w-6xl px-5 py-20">
+    <section aria-labelledby="fixes" className="reveal mx-auto max-w-6xl px-5 py-24 md:py-32">
       <p className="eyebrow">Why SavieClip</p>
-      <h2 id="fixes" className="mt-3 max-w-2xl text-balance font-display text-4xl font-extrabold tracking-tight md:text-5xl">
+      <h2 id="fixes" className="mt-3 max-w-2xl text-balance font-display text-[clamp(2.25rem,5vw,3.5rem)] leading-[1.07]">
         We read the complaints about clipping tools. Then we fixed them.
       </h2>
 
@@ -283,8 +245,8 @@ function Audiences() {
   ];
   return (
     <section aria-labelledby="who" className="bg-night text-white">
-      <div className="mx-auto max-w-6xl px-5 py-20">
-        <h2 id="who" className="max-w-xl font-display text-4xl font-extrabold tracking-tight">Made for the people who post every week</h2>
+      <div className="mx-auto max-w-6xl px-5 py-24 md:py-32">
+        <h2 id="who" className="max-w-xl font-display text-[clamp(2.25rem,5vw,3.5rem)] leading-[1.07]">Made for the people who post every week</h2>
         <div className="mt-10 grid gap-4 md:grid-cols-2">
           {groups.map((g) => (
             <div key={g.title} className="rounded-3xl bg-white/[0.06] p-7 ring-1 ring-white/10">
@@ -317,9 +279,9 @@ function Steps() {
     { icon: BellRing, title: "Export and post", body: "Vertical, square or wide in full HD. Download it, schedule it, or send it to your phone." },
   ];
   return (
-    <section aria-labelledby="how" className="mx-auto max-w-6xl px-5 py-20">
+    <section aria-labelledby="how" className="reveal mx-auto max-w-6xl px-5 py-24 md:py-32">
       <p className="eyebrow">How it works</p>
-      <h2 id="how" className="mt-3 font-display text-4xl font-extrabold tracking-tight">Three steps, about ten minutes</h2>
+      <h2 id="how" className="mt-3 font-display text-[clamp(2.25rem,5vw,3.5rem)] leading-[1.07]">Three steps, about ten minutes</h2>
       <ol className="mt-10 grid gap-4 md:grid-cols-3">
         {steps.map((s, i) => (
           <li key={s.title} className="card p-6">
@@ -338,12 +300,12 @@ function Steps() {
 
 function FinalCta() {
   return (
-    <section className="mx-auto max-w-6xl px-5 pb-20">
+    <section className="reveal mx-auto max-w-6xl px-5 pb-24">
       <div className="relative overflow-hidden rounded-[40px] bg-brand px-8 py-14 text-white md:px-14">
         <div aria-hidden className="absolute -right-16 -top-16 hidden size-64 rounded-full bg-flame md:block" />
         <div aria-hidden className="absolute -bottom-20 right-24 hidden size-40 rounded-full bg-glow/90 md:block" />
         <div className="relative max-w-xl">
-          <h2 className="font-display text-4xl font-extrabold tracking-tight md:text-5xl">Turn Sunday into a week of posts</h2>
+          <h2 className="font-display text-[clamp(2.25rem,5vw,3.5rem)] leading-[1.07]">Turn Sunday into a week of posts</h2>
           <p className="mt-4 text-lg text-white/90">Start with 15 free export minutes. No card, no trial that runs out.</p>
           <Link href="/signup" className="btn mt-8 bg-white px-7 text-base text-brand hover:bg-brand-soft">
             Make your first clips free <ArrowRight className="size-4" aria-hidden />

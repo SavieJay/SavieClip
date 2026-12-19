@@ -38,11 +38,10 @@ export function SideNav() {
         href={l.href}
         aria-current={active ? "page" : undefined}
         className={`group relative flex min-h-11 items-center gap-3 overflow-hidden rounded-xl px-3 text-sm font-medium transition duration-200 ${
-          active ? "bg-ink text-paper shadow-[0_8px_20px_rgb(12_10_9/0.18)]" : "text-ink-soft hover:bg-paper hover:text-ink"
+          active ? "bg-ink/[0.07] font-semibold text-ink" : "text-ink-soft hover:bg-ink/[0.04] hover:text-ink"
         }`}
       >
-        {active && <span aria-hidden className="absolute inset-y-2 left-0 w-1 rounded-r-full bg-gradient-to-b from-flame to-glow" />}
-        <l.icon className={`size-[18px] transition-transform duration-300 group-hover:scale-110 ${active ? "text-glow dark:text-brand" : "group-hover:-rotate-6"}`} strokeWidth={1.75} aria-hidden />
+        <l.icon className={`size-[18px] ${active ? "text-accent" : ""}`} strokeWidth={1.75} aria-hidden />
         {l.label}
       </Link>
     );

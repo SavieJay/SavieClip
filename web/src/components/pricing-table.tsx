@@ -43,7 +43,7 @@ export function PricingTable({
         {PLANS.map((plan) => {
           const current = currentPlan === plan.id;
           return (
-            <div key={plan.id} className={`card group relative flex flex-col p-6 transition duration-300 hover:-translate-y-1 hover:shadow-lift ${plan.highlight ? "popular ring-2 ring-brand lg:-mt-2 lg:mb-2" : ""}`} data-testid={`plan-${plan.id}`}>
+            <div key={plan.id} className={`card group relative flex flex-col p-6 ${plan.highlight ? "popular ring-2 ring-brand lg:-mt-2 lg:mb-2" : ""}`} data-testid={`plan-${plan.id}`}>
               <div className="flex items-center justify-between">
                 <h2 className="font-display text-xl font-bold">{plan.name}</h2>
                 {plan.highlight && <span className="chip sheen-bg bg-brand text-white">Most popular</span>}
@@ -78,15 +78,15 @@ export function PricingTable({
                     {signedIn ? "Go to projects" : "Start free"}
                   </Link>
                 ) : !signedIn ? (
-                  <Link href="/signup" className="btn-primary w-full">Start free, upgrade any time</Link>
+                  <Link href="/signup" className={`${plan.highlight ? "btn-primary" : "btn-ghost"} w-full`}>Start free, upgrade any time</Link>
                 ) : kinds.length === 0 ? (
-                  <button className="btn-primary w-full" disabled title="Payments in this currency open soon">
+                  <button className={`${plan.highlight ? "btn-primary" : "btn-ghost"} w-full`} disabled title="Payments in this currency open soon">
                     Coming soon
                   </button>
                 ) : (
                   <>
                     {kinds.includes("subscription") && (
-                      <CheckoutButton kind="subscription" item={plan.id} currency={currency} className="btn-primary w-full">
+                      <CheckoutButton kind="subscription" item={plan.id} currency={currency} className={`${plan.highlight ? "btn-primary" : "btn-ghost"} w-full`}>
                         {currency === "NGN" ? "Pay monthly by card" : "Choose " + plan.name}
                       </CheckoutButton>
                     )}

@@ -2,10 +2,10 @@
 
 /* Design tokens: see design-system/savieclip/MASTER.md */
 @theme {
-  --color-ink: #0c0a09;
-  --color-ink-soft: #57534e;
-  --color-paper: #f5f5f4;
-  --color-line: #e7e5e4;
+  --color-ink: #1d1d1f;
+  --color-ink-soft: #6e6e73;
+  --color-paper: #f5f5f7;
+  --color-line: #d2d2d7;
   /* Text-bearing brand colour (buttons, links): white on it is 5.1:1. */
   --color-brand: #c93a17;
   --color-brand-dark: #a92f11;
@@ -15,30 +15,31 @@
   --color-glow: #ffd400;
   --color-violet: #6d28d9;
   --color-violet-soft: #f1ebfd;
-  --color-stage: #18181b;
+  --color-stage: #1d1d1f;
   --color-ok: #157a3a;
   --color-warn: #9a4a07;
   --color-bad: #b91c1c;
   /* Theme-aware roles: cards/fields, always-dark panels, text-on-surface brand and AI colours. */
   --color-surface: #ffffff;
-  --color-night: #0c0a09;
+  --color-night: #1d1d1f;
   --color-accent: #c93a17;
   --color-ai: #6d28d9;
-  --font-sans: var(--font-body), ui-sans-serif, system-ui, sans-serif;
-  --font-display: var(--font-heading), var(--font-body), ui-sans-serif, system-ui, sans-serif;
-  --shadow-card: 0 1px 2px rgb(12 10 9 / 0.04), 0 4px 16px rgb(12 10 9 / 0.04);
-  --shadow-lift: 0 2px 4px rgb(12 10 9 / 0.06), 0 12px 32px rgb(12 10 9 / 0.08);
+  /* Apple type: San Francisco where the system has it (typography.md › Using system fonts), Inter elsewhere. */
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", var(--font-body), "Segoe UI", Roboto, sans-serif;
+  --font-display: -apple-system, BlinkMacSystemFont, "SF Pro Display", var(--font-body), "Segoe UI", Roboto, sans-serif;
+  --shadow-card: 0 0 0 1px rgb(0 0 0 / 0.04), 0 1px 2px rgb(0 0 0 / 0.03);
+  --shadow-lift: 0 0 0 1px rgb(0 0 0 / 0.04), 0 4px 12px rgb(0 0 0 / 0.05), 0 18px 48px rgb(0 0 0 / 0.08);
 }
 
 /* Dark mode follows the system setting (Apple HIG dark-mode.md): no in-app toggle. */
 :root { color-scheme: light dark; }
 @media (prefers-color-scheme: dark) {
   :root {
-    --color-paper: #0f0e0d;
-    --color-surface: #1c1a19;
-    --color-ink: #f5f5f4;
-    --color-ink-soft: #aaa39d;
-    --color-line: #34302d;
+    --color-paper: #000000;
+    --color-surface: #1c1c1e;
+    --color-ink: #f5f5f7;
+    --color-ink-soft: #a1a1a6;
+    --color-line: #38383a;
     --color-brand-soft: #3b1d14;
     --color-violet-soft: #2a2142;
     --color-accent: #ff7d57;
@@ -46,9 +47,9 @@
     --color-ok: #4ade80;
     --color-warn: #fbbf24;
     --color-bad: #f87171;
-    --color-night: #2a2725;
-    --shadow-card: 0 1px 2px rgb(0 0 0 / 0.4), 0 4px 16px rgb(0 0 0 / 0.3);
-    --shadow-lift: 0 2px 4px rgb(0 0 0 / 0.45), 0 12px 32px rgb(0 0 0 / 0.5);
+    --color-night: #2c2c2e;
+    --shadow-card: 0 0 0 1px rgb(255 255 255 / 0.06);
+    --shadow-lift: 0 0 0 1px rgb(255 255 255 / 0.08), 0 18px 48px rgb(0 0 0 / 0.6);
   }
 }
 
@@ -84,11 +85,11 @@ body {
 }
 
 @utility btn {
-  @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold whitespace-nowrap transition-colors duration-200 disabled:cursor-not-allowed disabled:opacity-50;
+  @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-5 py-2.5 text-[15px] font-medium tracking-[-0.01em] whitespace-nowrap disabled:cursor-not-allowed disabled:opacity-40;
 }
 
 @utility btn-primary {
-  @apply btn bg-brand text-white shadow-sm hover:bg-brand-dark;
+  @apply btn bg-brand text-white hover:bg-brand-dark;
 }
 
 @utility btn-secondary {
@@ -96,7 +97,7 @@ body {
 }
 
 @utility btn-ghost {
-  @apply btn border border-line bg-surface text-ink hover:border-ink/25 hover:bg-paper;
+  @apply btn bg-ink/[0.06] text-ink hover:bg-ink/[0.1];
 }
 
 @utility btn-sm {
@@ -104,15 +105,15 @@ body {
 }
 
 @utility card {
-  @apply rounded-3xl border border-line bg-surface shadow-card;
+  @apply rounded-[22px] bg-surface shadow-card;
 }
 
 @utility tile {
-  @apply rounded-3xl border border-line bg-surface shadow-card transition duration-200 hover:-translate-y-0.5 hover:shadow-lift;
+  @apply rounded-[28px] bg-surface shadow-card;
 }
 
 @utility field {
-  @apply min-h-11 w-full rounded-[14px] border border-line bg-surface px-3.5 py-2.5 text-base outline-none transition-colors duration-200 placeholder:text-ink-soft/85 focus:border-brand focus:ring-4 focus:ring-brand/15 sm:text-sm;
+  @apply min-h-11 w-full rounded-xl border border-line bg-surface px-3.5 py-2.5 text-[17px] outline-none transition-[border-color,box-shadow] duration-200 placeholder:text-ink-soft/85 focus:border-brand focus:ring-4 focus:ring-brand/15 sm:text-[15px];
 }
 
 @utility label {
@@ -120,7 +121,7 @@ body {
 }
 
 @utility eyebrow {
-  @apply text-xs font-semibold tracking-[0.12em] text-ink-soft uppercase;
+  @apply text-[15px] font-semibold tracking-[-0.01em] text-accent;
 }
 
 @utility chip {
@@ -181,28 +182,6 @@ main > :nth-child(n + 5), main > div > :nth-child(n + 5) { animation-delay: 280m
 :where(.grid, ul) > :where(.card, li):nth-child(n + 5) { animation-delay: 240ms; }
 
 /* Landing page sections reveal as they scroll into view (browsers without support just show them). */
-@media (prefers-reduced-motion: no-preference) {
-  @supports (animation-timeline: view()) {
-    main > section ~ section {
-      animation: rise linear both;
-      animation-timeline: view();
-      animation-range: entry 0% entry 40%;
-    }
-  }
-}
-
-/* Tactile buttons: lift on hover, press down on tap. */
-:where(.btn, [class*="btn-"]) {
-  transition: background-color 0.2s, color 0.2s, box-shadow 0.25s, transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
-}
-:where(.btn-primary):hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 8px 22px rgb(201 58 23 / 0.28); }
-:where(.btn, [class*="btn-"]):active:not(:disabled) { transform: translateY(0) scale(0.97); transition-duration: 0.08s; }
-
-/* Cards that are links lift towards the pointer. */
-a.card, a:has(> .card), li > a.flex, a.group {
-  transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.3s;
-}
-a.card:hover, a:has(> .card):hover, li > a.flex:hover, a.group:hover { transform: translateY(-3px); box-shadow: var(--shadow-lift); }
 
 /* Videos and images fade in instead of popping. */
 video, main img { animation: fade-in 0.5s ease-out both; }
@@ -256,22 +235,8 @@ dialog[open], [role="dialog"] { animation: rise 0.35s cubic-bezier(0.22, 1, 0.36
   .draw path { stroke-dasharray: 320; animation: draw 0.9s 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
 }
 
-/* Primary button: a light sheen sweeps across on hover. */
-.btn-primary { position: relative; overflow: hidden; }
-.btn-primary::after {
-  content: "";
-  position: absolute;
-  inset: 0 auto 0 0;
-  width: 3rem;
-  background: rgb(255 255 255 / 0.22);
-  transform: translateX(-150%) skewX(-12deg);
-  transition: transform 0.7s ease-out;
-  pointer-events: none;
-}
-.btn-primary:hover::after { transform: translateX(400%) skewX(-12deg); }
-
 /* Bento tiles glow softly in the brand tint when hovered. */
-.tile:hover { border-color: var(--color-brand-soft); box-shadow: var(--shadow-lift), 0 0 0 1px var(--color-brand-soft); }
+
 
 /* ---------- Log in / sign up ---------- */
 @keyframes pop-in {
@@ -391,8 +356,8 @@ div:has(> .label + * > :focus) > .label { color: var(--color-brand); transition:
 /* The one translucent material, used only on floating bars and menus (the functional layer). */
 .material {
   background-color: color-mix(in srgb, var(--color-surface) 75%, transparent);
-  -webkit-backdrop-filter: blur(24px) saturate(1.4);
-  backdrop-filter: blur(24px) saturate(1.4);
+  -webkit-backdrop-filter: blur(20px) saturate(1.8);
+  backdrop-filter: blur(20px) saturate(1.8);
 }
 /* Reduce Transparency: solid surfaces instead of blur. */
 @media (prefers-reduced-transparency: reduce) {
@@ -416,4 +381,83 @@ div:has(> .label + * > :focus) > .label { color: var(--color-brand); transition:
 /* Inside the app, pages are visited often: keep their entrance short (motion.md › Providing feedback). */
 body:has(#app-sidebar) main > *, body:has(#app-sidebar) main > div > *, body:has(#app-sidebar) .stagger > * {
   animation-duration: 0.35s;
+}
+
+
+/* =====================================================================================
+   Apple layer. Sources: motion.md (purposeful, brief, rare on frequent interactions),
+   buttons.md › Best practices (a press state on every custom button), materials.md
+   (glass only on bars and menus), branding.md (accent for primary actions only).
+   ===================================================================================== */
+:root {
+  /* Apple's sheet curve and a soft ease-out, the two curves used everywhere below. */
+  --ease-sheet: cubic-bezier(0.32, 0.72, 0, 1);
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --dur-fast: 0.18s;
+  --dur-base: 0.35s;
+}
+html { -webkit-text-size-adjust: 100%; text-rendering: optimizeLegibility; scroll-behavior: smooth; }
+body { letter-spacing: -0.011em; -webkit-tap-highlight-color: transparent; }
+::selection { background: color-mix(in srgb, var(--color-brand) 22%, transparent); }
+
+/* Display type: semibold, tight tracking, the way Apple sets SF Pro Display. */
+.font-display { font-weight: 600; letter-spacing: -0.022em; }
+h1.font-display { font-weight: 700; letter-spacing: -0.03em; line-height: 1.05; }
+
+/* Every control: a quick, springy press, and colour changes that ease instead of snap. */
+:where(button, [role="button"], [role="tab"], [role="radio"], summary, select, a.btn, a[class*="btn-"], label:has(> input[type="radio"].sr-only)) {
+  transition: transform var(--dur-base) var(--ease-sheet), background-color var(--dur-fast) ease-out,
+    color var(--dur-fast) ease-out, box-shadow var(--dur-base) var(--ease-out), opacity var(--dur-fast) ease-out;
+}
+:where(button, [role="button"], [role="tab"], [role="radio"], a.btn, a[class*="btn-"], label:has(> input[type="radio"].sr-only)):not(:disabled, [aria-disabled="true"]):active {
+  transform: scale(0.96);
+  transition-duration: 0.1s;
+}
+/* Text links dim while pressed, like Apple's. */
+:where(a:not([class*="btn"], .card, .tile)):active { opacity: 0.6; transition: opacity 0.1s; }
+/* "Learn more ›" links: underline and the chevron moves on hover. */
+.link-more { display: inline-flex; align-items: center; gap: 0.2em; min-height: 44px; color: var(--color-accent); font-weight: 500; }
+.link-more:hover { text-decoration: underline; text-underline-offset: 0.2em; }
+.link-more svg { transition: transform var(--dur-base) var(--ease-sheet); }
+.link-more:hover svg { transform: translateX(3px); }
+
+/* Cards that open something grow toward the pointer and press in on tap. */
+a.card, a.tile, a:has(> .card) {
+  transition: transform 0.5s var(--ease-sheet), box-shadow 0.5s var(--ease-out);
+}
+@media (hover: hover) {
+  a.card:hover, a.tile:hover, a:has(> .card):hover { transform: scale(1.012); box-shadow: var(--shadow-lift); }
+}
+a.card:active, a.tile:active, a:has(> .card):active { transform: scale(0.99); transition-duration: 0.12s; }
+
+/* Focus ring: a soft halo, always visible from the keyboard (accessibility.md). */
+:focus-visible { outline: 3px solid color-mix(in srgb, var(--color-brand) 55%, transparent); outline-offset: 2px; }
+
+/* No colour blobs and no always-running loops: Apple keeps motion for scrolling and pressing. */
+.aurora-a, .aurora-b { display: none !important; }
+.twinkle, .float, .float-slow, .nudge, .marquee-track, .tab-pop { animation: none !important; }
+.popular { animation: none !important; box-shadow: 0 0 0 2px var(--color-brand), var(--shadow-lift); }
+.sheen-bg::after { display: none; }
+.group:hover .bell { animation: none; }
+
+/* Page transitions: each page fades in when you move to it (app/template.tsx). */
+@keyframes page-in { from { opacity: 0; } to { opacity: 1; } }
+.page-enter { animation: page-in 0.4s var(--ease-out) both; display: flex; flex: 1 1 auto; flex-direction: column; min-width: 0; }
+
+/* One soft light behind the landing hero, in the brand's colours. */
+.hero-glow {
+  background: radial-gradient(60% 50% at 50% 0%, color-mix(in srgb, var(--color-flame) 14%, transparent), transparent 70%),
+    radial-gradient(40% 35% at 70% 10%, color-mix(in srgb, var(--color-glow) 12%, transparent), transparent 70%);
+}
+
+/* Scroll-linked motion, as on Apple's product pages. Only where the browser supports it, and never with Reduce Motion. */
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes reveal { from { opacity: 0; transform: translateY(40px); } to { opacity: 1; transform: none; } }
+  @keyframes zoom-in { from { transform: scale(0.88); opacity: 0.4; } to { transform: scale(1); opacity: 1; } }
+  @keyframes hero-in { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: none; } }
+  .hero-in { animation: hero-in 1s var(--ease-out) both; }
+  @supports (animation-timeline: view()) {
+    .reveal { animation: reveal linear both; animation-timeline: view(); animation-range: entry 5% cover 30%; }
+    .scroll-zoom { animation: zoom-in linear both; animation-timeline: view(); animation-range: entry 0% cover 45%; }
+  }
 }
